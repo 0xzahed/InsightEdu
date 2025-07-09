@@ -1,0 +1,343 @@
+<?php
+
+namespace App\Services;
+
+use Google_Client;
+use Google_Service_Drive;
+use Google_Service_Drive_DriveFile;
+use Google_Service_Drive_Permission;
+use Illuminate\Http\UploadedFile;
+use Exception;
+
+class GoogleDriveService
+{
+    private $client;
+    private $service;
+
+    public function __construct()
+    {
+        $this->client = new \Google_Client();
+        $this->client->setClientId(config('services.google.client_id'));
+        $this->client->setClientSecret(config('services.google.client_secret'));
+        $this->client->setRedirectUri(config('services.google.redirect'));
+        $this->client->setAccessType('offline');
+        $this->client->setApprovalPrompt('force');
+        $this->client->addScope(\Google_Service_Drive::DRIVE);
+        
+        // Set refresh token if available
+        if (config('services.google.refresh_token') && config('services.google.refresh_token') !== 'your_refresh_token_here') {
+            $this->client->setAccessToken([
+                'refresh_token' => config('services.google.refresh_token')
+            ]);
+            
+            // Try to refresh the access token
+            try {
+                $this->client->fetchAccessTokenWithRefreshToken(config('services.google.refresh_token'));
+            } catch (Exception $e) {
+                // Handle refresh token error silently for now
+            }
+        }
+        
+        $this->service = new \Google_Service_Drive($this->client);
+    }
+
+    /**
+     * Create a folder in Google Drive
+     */
+    public function createFolder(string $folderName, string $parentFolderId = null): array
+    {
+        try {
+            $parents = [];
+            if ($parentFolderId) {
+                $parents = [$parentFolderId];
+            } elseif (config('services.google.folder_id')) {
+                $parents = [config('services.google.folder_id')];
+            }
+
+            $driveFile = new \Google_Service_Drive_DriveFile([
+                'name' => $folderName,
+                'mimeType' => 'application/vnd.google-apps.folder',
+                'parents' => $parents ?: null
+            ]);
+
+            $folder = $this->service->files->create($driveFile, [
+                'fields' => 'id,name,webViewLink'
+            ]);
+
+            return [
+                'success' => true,
+                'folder_id' => $folder->id,
+                'name' => $folder->name,
+                'web_view_link' => $folder->webViewLink,
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Upload file to Google Drive
+     */
+    public function uploadFile(UploadedFile $file, string $fileName = null, string $folderId = null): array
+    {
+        try {
+            $fileName = $fileName ?: time() . '_' . $file->getClientOriginalName();
+            
+            $parents = [];
+            if ($folderId) {
+                $parents = [$folderId];
+            } elseif (config('services.google.folder_id')) {
+                $parents = [config('services.google.folder_id')];
+            }
+            
+            $driveFile = new \Google_Service_Drive_DriveFile([
+                'name' => $fileName,
+                'parents' => $parents ?: null
+            ]);
+
+            $content = file_get_contents($file->getRealPath());
+
+            $uploadedFile = $this->service->files->create($driveFile, [
+                'data' => $content,
+                'mimeType' => $file->getMimeType(),
+                'uploadType' => 'multipart',
+                'fields' => 'id,name,size,mimeType,webViewLink,webContentLink'
+            ]);
+
+            return [
+                'success' => true,
+                'file_id' => $uploadedFile->id,
+                'name' => $uploadedFile->name,
+                'size' => $uploadedFile->size,
+                'mime_type' => $uploadedFile->mimeType,
+                'web_view_link' => $uploadedFile->webViewLink,
+                'web_content_link' => $uploadedFile->webContentLink,
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Check if folder exists by name
+     */
+    public function folderExists(string $folderName, string $parentFolderId = null): array
+    {
+        try {
+            $query = "name='{$folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+            
+            if ($parentFolderId) {
+                $query .= " and '{$parentFolderId}' in parents";
+            } elseif (config('services.google.folder_id')) {
+                $query .= " and '" . config('services.google.folder_id') . "' in parents";
+            }
+
+            $response = $this->service->files->listFiles([
+                'q' => $query,
+                'fields' => 'files(id,name,webViewLink)'
+            ]);
+
+            $files = $response->getFiles();
+            
+            if (count($files) > 0) {
+                return [
+                    'success' => true,
+                    'exists' => true,
+                    'folder_id' => $files[0]->id,
+                    'name' => $files[0]->name,
+                    'web_view_link' => $files[0]->webViewLink,
+                ];
+            }
+
+            return [
+                'success' => true,
+                'exists' => false
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get or create course folder
+     */
+    public function getOrCreateCourseFolder(string $courseCode, string $courseTitle): array
+    {
+        try {
+            $folderName = $courseCode . ' - ' . $courseTitle;
+            
+            // Check if folder exists
+            $existsResult = $this->folderExists($folderName);
+            
+            if (!$existsResult['success']) {
+                return $existsResult;
+            }
+
+            if ($existsResult['exists']) {
+                return [
+                    'success' => true,
+                    'folder_id' => $existsResult['folder_id'],
+                    'name' => $existsResult['name'],
+                    'web_view_link' => $existsResult['web_view_link'],
+                    'created' => false
+                ];
+            }
+
+            // Create folder if it doesn't exist
+            $createResult = $this->createFolder($folderName);
+            
+            if ($createResult['success']) {
+                $createResult['created'] = true;
+            }
+
+            return $createResult;
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Download file from Google Drive
+     */
+    public function downloadFile(string $fileId): array
+    {
+        try {
+            $file = $this->service->files->get($fileId, ['fields' => 'name,mimeType,size']);
+            $content = $this->service->files->get($fileId, ['alt' => 'media']);
+
+            return [
+                'success' => true,
+                'content' => $content->getBody()->getContents(),
+                'name' => $file->name,
+                'mime_type' => $file->mimeType,
+                'size' => $file->size
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Delete file from Google Drive
+     */
+    public function deleteFile(string $fileId): array
+    {
+        try {
+            $this->service->files->delete($fileId);
+            
+            return [
+                'success' => true,
+                'message' => 'File deleted successfully'
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get file metadata from Google Drive
+     */
+    public function getFileMetadata(string $fileId): array
+    {
+        try {
+            $file = $this->service->files->get($fileId, [
+                'fields' => 'id,name,size,mimeType,webViewLink,webContentLink,createdTime,modifiedTime'
+            ]);
+
+            return [
+                'success' => true,
+                'file' => [
+                    'id' => $file->id,
+                    'name' => $file->name,
+                    'size' => $file->size,
+                    'mime_type' => $file->mimeType,
+                    'web_view_link' => $file->webViewLink,
+                    'web_content_link' => $file->webContentLink,
+                    'created_time' => $file->createdTime,
+                    'modified_time' => $file->modifiedTime,
+                ]
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Make file public (anyone with link can view)
+     */
+    public function makeFilePublic(string $fileId): array
+    {
+        try {
+            $permission = new Google_Service_Drive_Permission([
+                'type' => 'anyone',
+                'role' => 'reader'
+            ]);
+
+            $this->service->permissions->create($fileId, $permission);
+
+            return [
+                'success' => true,
+                'message' => 'File made public successfully'
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get authorization URL for first-time setup
+     */
+    public function getAuthUrl(): string
+    {
+        return $this->client->createAuthUrl();
+    }
+
+    /**
+     * Handle authorization callback and get refresh token
+     */
+    public function handleCallback(string $code): array
+    {
+        try {
+            $token = $this->client->fetchAccessTokenWithAuthCode($code);
+            
+            if (isset($token['error'])) {
+                throw new Exception($token['error_description']);
+            }
+
+            return [
+                'success' => true,
+                'refresh_token' => $token['refresh_token'] ?? null,
+                'access_token' => $token['access_token'],
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+}

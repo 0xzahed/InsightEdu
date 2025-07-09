@@ -1,0 +1,49 @@
+<?php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+
+class Course extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'title',
+        'code',
+        'instructor_id',
+        'credits',
+        'capacity',
+        'semester',
+        'schedule',
+        'days',
+        'time',
+        'room',
+        'description',
+        'prerequisites',
+        'enrolled_students',
+        'google_drive_folder_id',
+        'google_drive_folder_link'
+    ];
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'course_student', 'course_id', 'student_id');
+    }
+
+    public function instructor()
+    {
+        return $this->belongsTo(User::class, 'instructor_id');
+    }
+
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class);
+    }
+
+    public function materials()
+    {
+        return $this->hasMany(CourseMaterial::class);
+    }
+}

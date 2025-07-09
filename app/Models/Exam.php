@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Exam extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'title',
+        'description',
+        'course_id',
+        'instructor_id',
+        'total_points',
+        'passing_score',
+        'start_datetime',
+        'end_datetime',
+        'duration',
+        'status',
+        'allow_late_submission',
+        'access_control',
+        'exam_password',
+        'require_webcam',
+        'screen_recording',
+        'browser_lockdown',
+        'disable_copy_paste',
+        'max_attempts',
+        'grade_calculation',
+        'question_display',
+        'shuffle_questions',
+        'shuffle_answers',
+        'auto_submit',
+    ];
+
+    protected $casts = [
+        'start_datetime' => 'datetime',
+        'end_datetime' => 'datetime',
+        'allow_late_submission' => 'boolean',
+        'require_webcam' => 'boolean',
+        'screen_recording' => 'boolean',
+        'browser_lockdown' => 'boolean',
+        'disable_copy_paste' => 'boolean',
+        'shuffle_questions' => 'boolean',
+        'shuffle_answers' => 'boolean',
+        'auto_submit' => 'boolean',
+    ];
+
+    /**
+     * Get the course that owns the exam.
+     */
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
+    /**
+     * Get the instructor that created the exam.
+     */
+    public function instructor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'instructor_id');
+    }
+
+    /**
+     * Get the questions for the exam.
+     */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(ExamQuestion::class);
+    }
+
+    /**
+     * Get the attempts for the exam.
+     */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(ExamAttempt::class);
+    }
+
+    /**
+     * Check if the exam is currently active.
+     */
+    public function isActive(): bool
+    {
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        $now = now();
+        
+        if ($this->start_datetime && $now->lt($this->start_datetime)) {
+            return false;
+        }
+
+        if ($this->end_datetime && $now->gt($this->end_datetime)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Check if the exam has ended.
+     */
+    public function hasEnded(): bool
+    {
+        return $this->end_datetime && now()->gt($this->end_datetime);
+    }
+
+    /**
+     * Check if the exam has started.
+     */
+    public function hasStarted(): bool
+    {
+        return !$this->start_datetime || now()->gte($this->start_datetime);
+    }
+
+    /**
+     * Get the time remaining for the exam in minutes.
+     */
+    public function getTimeRemainingAttribute(): ?int
+    {
+        if (!$this->end_datetime) {
+            return null;
+        }
+
+        $remaining = now()->diffInMinutes($this->end_datetime, false);
+        return $remaining > 0 ? $remaining : 0;
+    }
+
+    /**
+     * Get the duration in a human readable format.
+     */
+    public function getDurationFormattedAttribute(): string
+    {
+        $hours = floor($this->duration / 60);
+        $minutes = $this->duration % 60;
+
+        if ($hours > 0) {
+            return $hours . 'h ' . $minutes . 'm';
+        }
+
+        return $minutes . 'm';
+    }
+
+    /**
+     * Scope to get published exams.
+     */
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'published');
+    }
+
+    /**
+     * Scope to get draft exams.
+     */
+    public function scopeDraft($query)
+    {
+        return $query->where('status', 'draft');
+    }
+
+    /**
+     * Scope to get active exams.
+     */
+    public function scopeActive($query)
+    {
+        return $query->published()
+            ->where(function ($q) {
+                $q->whereNull('start_datetime')
+                  ->orWhere('start_datetime', '<=', now());
+            })
+            ->where(function ($q) {
+                $q->whereNull('end_datetime')
+                  ->orWhere('end_datetime', '>=', now());
+            });
+    }
+
+    /**
+     * Scope to get completed exams.
+     */
+    public function scopeCompleted($query)
+    {
+        return $query->published()
+            ->where('end_datetime', '<', now());
+    }
+}
