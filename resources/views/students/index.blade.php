@@ -239,7 +239,7 @@
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-6 py-3 text-left">
-                                <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="mr-2">
+                                <input type="checkbox" id="selectAllHeader" onchange="toggleSelectAll()" class="mr-2">
                             </th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student ID</th>
@@ -387,14 +387,20 @@
         // Selection functionality
         function toggleSelectAll() {
             const selectAll = document.getElementById('selectAll');
+            const selectAllHeader = document.getElementById('selectAllHeader');
             const checkboxes = document.querySelectorAll('.student-checkbox');
             const bulkActions = document.getElementById('bulkActions');
             
+            // Sync both checkboxes
+            const isChecked = selectAll.checked || selectAllHeader.checked;
+            selectAll.checked = isChecked;
+            selectAllHeader.checked = isChecked;
+            
             checkboxes.forEach(checkbox => {
-                checkbox.checked = selectAll.checked;
+                checkbox.checked = isChecked;
             });
             
-            bulkActions.style.display = selectAll.checked ? 'flex' : 'none';
+            bulkActions.style.display = isChecked ? 'flex' : 'none';
         }
 
         // Individual student actions
@@ -529,10 +535,12 @@
                 const anyChecked = document.querySelectorAll('.student-checkbox:checked').length > 0;
                 document.getElementById('bulkActions').style.display = anyChecked ? 'flex' : 'none';
                 
-                // Update select all checkbox
+                // Update select all checkboxes
                 const allCheckboxes = document.querySelectorAll('.student-checkbox');
                 const checkedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
-                document.getElementById('selectAll').checked = allCheckboxes.length === checkedCheckboxes.length;
+                const allSelected = allCheckboxes.length === checkedCheckboxes.length;
+                document.getElementById('selectAll').checked = allSelected;
+                document.getElementById('selectAllHeader').checked = allSelected;
             });
         });
 
@@ -575,5 +583,5 @@
         // Simulate periodic stats updates
         setInterval(updateStats, 30000); // Update every 30 seconds
     </script>
-<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'95c9c54ba5a54e9e',t:'MTc1MjA4NDU0OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

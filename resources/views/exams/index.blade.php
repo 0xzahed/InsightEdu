@@ -343,8 +343,6 @@
                                         <i class="fas fa-ban mr-2"></i>Unavailable
                                     </span>
                                 @endif
-                                    </button>
-                                @endif
                             @endif
                         </div>
                     </div>
