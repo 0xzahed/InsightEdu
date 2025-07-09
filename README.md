@@ -1,23 +1,184 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# InsightEdu - Course & Exam Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A comprehensive, modern Learning Management System (LMS) built with Laravel, featuring role-based dashboards for students and instructors.
 
-## About Laravel
+## 🌟 Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### 📚 Course Management
+- **Dynamic Course Creation**: Instructors can create, edit, and manage courses
+- **Course Enrollment**: Students can browse and enroll in available courses
+- **Course Materials**: Upload and manage course materials with Google Drive integration
+- **Student Management**: View enrolled students, remove students, and manage course access
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 📝 Assignment System
+- **Multi-step Assignment Creation**: Modern, intuitive assignment creation interface
+- **Assignment Submission**: Students can submit files, text, URLs, and comments
+- **Dynamic Requirements**: Support for rubrics, file types, and submission guidelines
+- **Assignment Management**: Duplicate, edit, and organize assignments
+
+### 🎯 Exam System
+- **Comprehensive Exam Builder**: Create exams with various question types
+- **Advanced Security**: Browser lockdown, webcam monitoring, screen recording
+- **Flexible Scheduling**: Set start/end times, duration, and access controls
+- **Multiple Attempts**: Configure attempt limits and grading methods
+- **Real-time Exam Taking**: Student exam interface with timer and auto-submit
+
+### 👥 User Management
+- **Role-based Access**: Separate dashboards for students and instructors
+- **Student Dashboard**: Course overview, assignments, exams, and grades
+- **Instructor Dashboard**: Comprehensive course and student management
+- **Dynamic Statistics**: Real-time stats and performance metrics
+
+### ☁️ Google Drive Integration
+- **File Storage**: Seamless integration with Google Drive for course materials
+- **Automatic Organization**: Course-specific folders created automatically
+- **Secure Access**: OAuth-based authentication for Google Drive
+
+## 🛠️ Technology Stack
+
+- **Backend**: Laravel 12.20.0
+- **Database**: MySQL with comprehensive migrations
+- **Frontend**: Modern responsive design with Tailwind CSS
+- **Icons**: Font Awesome 6.0
+- **JavaScript**: Vanilla JS with modern ES6+ features
+- **Authentication**: Laravel's built-in authentication system
+- **File Storage**: Google Drive API integration
+
+## 📋 System Requirements
+
+- PHP 8.2+
+- Composer
+- MySQL 5.7+ or PostgreSQL
+- Node.js & NPM (for asset compilation)
+- Google Cloud Platform account (for Drive integration)
+
+## 🚀 Installation
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/0xzahed/InsightEdu.git
+cd InsightEdu
+```
+
+### 2. Install Dependencies
+```bash
+composer install
+npm install
+```
+
+### 3. Environment Configuration
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+### 4. Database Setup
+```bash
+php artisan migrate
+```
+
+### 5. Google Drive Setup (Optional)
+1. Create a Google Cloud Platform project
+2. Enable Google Drive API
+3. Create OAuth credentials
+4. Add credentials to `.env`:
+```env
+GOOGLE_DRIVE_CLIENT_ID=your_client_id
+GOOGLE_DRIVE_CLIENT_SECRET=your_client_secret
+GOOGLE_DRIVE_REDIRECT_URI=your_redirect_uri
+```
+
+### 6. Start Development Server
+```bash
+php artisan serve
+```
+
+## 📊 Database Schema
+
+### Core Tables
+- `users` - Student and instructor accounts
+- `courses` - Course information and settings
+- `course_student` - Student enrollment relationships
+- `assignments` - Assignment details and configurations
+- `assignment_submissions` - Student assignment submissions
+- `exams` - Exam configurations and settings
+- `exam_attempts` - Student exam attempts and results
+- `exam_questions` - Individual exam questions
+- `course_materials` - Course files and resources
+
+## 🎨 User Interface
+
+### Modern Design Features
+- **Responsive Layout**: Works perfectly on desktop, tablet, and mobile
+- **Dark/Light Theme Support**: Consistent branding with InsightEdu colors
+- **Interactive Components**: Smooth animations and hover effects
+- **Accessibility**: WCAG compliant design patterns
+- **Modern Typography**: Inter font family for excellent readability
+
+### Dashboard Features
+- **Real-time Statistics**: Dynamic data updates
+- **Quick Actions**: One-click access to common tasks
+- **Navigation**: Intuitive sidebar and breadcrumb navigation
+- **Search & Filters**: Advanced filtering and search capabilities
+
+## 🔒 Security Features
+
+- **CSRF Protection**: Built-in Laravel CSRF protection
+- **Role-based Access Control**: Strict permission system
+- **Input Validation**: Comprehensive form validation
+- **Secure File Upload**: File type and size restrictions
+- **Exam Security**: Browser lockdown and monitoring options
+
+## 🧪 Testing
+
+Run the test suite:
+```bash
+php artisan test
+```
+
+## 📈 Performance
+
+- **Optimized Queries**: Efficient database relationships
+- **Caching**: Laravel caching for improved performance
+- **Asset Optimization**: Minified CSS and JS assets
+- **Database Indexing**: Proper indexing for fast queries
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📝 License
+
+This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+
+## 🙏 Acknowledgments
+
+- Laravel Framework for the robust backend foundation
+- Tailwind CSS for the beautiful, responsive design
+- Font Awesome for the comprehensive icon set
+- Google Drive API for seamless file management
+
+## 📧 Support
+
+For support, email support@insightedu.com or create an issue in this repository.
+
+## 🗺️ Roadmap
+
+- [ ] Mobile app development
+- [ ] Advanced reporting and analytics
+- [ ] Integration with external LMS platforms
+- [ ] Multi-language support
+- [ ] Video conferencing integration
+- [ ] Advanced grading algorithms
+- [ ] Plagiarism detection
+
+---
+
+Made with ❤️ by the InsightEdu Team
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
