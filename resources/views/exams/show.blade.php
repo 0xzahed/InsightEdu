@@ -1,18 +1,66 @@
-@extends('layouts.app')
-
-@section('title', 'Exam Details - ' . $exam->title)
-
-@section('content')
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Details - {{ $exam->title }} - InsightEdu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-university text-white text-lg"></i>
+                    </div>
+                    <div class="ml-3">
+                        <span class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">InsightEdu</span>
+                        <p class="text-xs text-gray-500 -mt-1">Exam Details</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    @if(Auth::user()->role === 'student')
+                        <a href="{{ route('student.dashboard') }}" class="text-gray-600 hover:text-gray-900 font-medium">Dashboard</a>
+                    @else
+                        <a href="{{ route('instructor.dashboard') }}" class="text-gray-600 hover:text-gray-900 font-medium">Dashboard</a>
+                    @endif
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                            {{ substr(Auth::user()->name, 0, 1) }}
+                        </div>
+                        <span class="ml-2 text-gray-700 font-medium">{{ Auth::user()->name }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
 <div class="min-h-screen bg-gray-50 py-8">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-8">
             <div class="flex items-center space-x-4 mb-4">
-                <a href="{{ route('exams.index') }}" class="text-gray-600 hover:text-gray-900">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                    </svg>
-                </a>
+                @if(Auth::user()->role === 'student')
+                    <a href="{{ route('student.dashboard') }}" class="text-gray-600 hover:text-gray-900">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </a>
+                @else
+                    <a href="{{ route('exams.index') }}" class="text-gray-600 hover:text-gray-900">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </a>
+                @endif
                 <div>
                     <h1 class="text-3xl font-bold text-gray-900">{{ $exam->title }}</h1>
                     <p class="text-gray-600">{{ $exam->course->title }}</p>
@@ -180,5 +228,5 @@
             </div>
         </div>
     </div>
-</div>
-@endsection
+</body>
+</html>

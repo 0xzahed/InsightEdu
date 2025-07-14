@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('courses', function (Blueprint $table) {
-            $table->string('google_drive_folder_id')->nullable()->after('prerequisites');
-            $table->string('google_drive_folder_link')->nullable()->after('google_drive_folder_id');
+            if (!Schema::hasColumn('courses', 'google_drive_folder_id')) {
+                $table->string('google_drive_folder_id')->nullable()->after('prerequisites');
+            }
+            if (!Schema::hasColumn('courses', 'google_drive_folder_link')) {
+                $table->string('google_drive_folder_link')->nullable()->after('google_drive_folder_id');
+            }
         });
     }
 

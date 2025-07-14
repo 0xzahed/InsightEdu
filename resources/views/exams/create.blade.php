@@ -149,10 +149,26 @@
         </div>
 
         <!-- Step 1: Basic Information -->
-        <div id="step1" class="step-content">
-            <form id="examForm" method="POST" action="{{ route('exams.store') }}">
-                @csrf
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div id="step1" class="step-content">        <form id="examForm" method="POST" action="{{ route('exams.store') }}">
+            @csrf
+            
+            <!-- Hidden inputs for boolean fields -->
+            <input type="hidden" name="allow_late_submission" value="0">
+            <input type="hidden" name="require_webcam" value="0">
+            <input type="hidden" name="screen_recording" value="0">
+            <input type="hidden" name="browser_lockdown" value="0">
+            <input type="hidden" name="disable_copy_paste" value="0">
+            <input type="hidden" name="shuffle_questions" value="0">
+            <input type="hidden" name="shuffle_answers" value="0">
+            <input type="hidden" name="auto_submit" value="0">
+            
+            <!-- Default values for required select fields -->
+            <input type="hidden" name="access_control" value="all_students">
+            <input type="hidden" name="max_attempts" value="1">
+            <input type="hidden" name="grade_calculation" value="highest">
+            <input type="hidden" name="question_display" value="all">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <!-- Basic Details -->
                     <div class="step-card form-section rounded-xl p-6 shadow-lg border border-gray-100">
                         <h3 class="text-xl font-bold text-gray-800 mb-6">
@@ -240,7 +256,7 @@
                             </div>
                             
                             <div class="flex items-center">
-                                <input type="checkbox" name="allow_late_submission" id="allowLateSubmission" class="mr-3">
+                                <input type="checkbox" name="allow_late_submission" id="allowLateSubmission" value="1" class="mr-3">
                                 <label for="allowLateSubmission" class="text-sm text-gray-700">Allow late submissions with penalty</label>
                             </div>
                         </div>
@@ -392,19 +408,19 @@
                             <label class="block text-sm font-medium text-gray-700 mb-2">Proctoring Options</label>
                             <div class="space-y-2">
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="require_webcam" class="mr-3">
+                                    <input type="checkbox" name="require_webcam" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Require webcam monitoring</span>
                                 </label>
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="screen_recording" class="mr-3">
+                                    <input type="checkbox" name="screen_recording" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Screen recording</span>
                                 </label>
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="browser_lockdown" class="mr-3">
+                                    <input type="checkbox" name="browser_lockdown" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Browser lockdown</span>
                                 </label>
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="disable_copy_paste" class="mr-3">
+                                    <input type="checkbox" name="disable_copy_paste" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Disable copy/paste</span>
                                 </label>
                             </div>
@@ -458,22 +474,20 @@
                             <label class="block text-sm font-medium text-gray-700 mb-2">Randomization</label>
                             <div class="space-y-2">
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="shuffle_questions" class="mr-3">
+                                    <input type="checkbox" name="shuffle_questions" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Shuffle question order</span>
                                 </label>
                                 <label class="flex items-center">
-                                    <input type="checkbox" name="shuffle_answers" class="mr-3">
+                                    <input type="checkbox" name="shuffle_answers" value="1" class="mr-3">
                                     <span class="text-sm text-gray-700">Shuffle answer choices</span>
                                 </label>
                             </div>
-                        </div>
-                        
-                        <div>
-                            <label class="flex items-center">
-                                <input type="checkbox" name="auto_submit" class="mr-3" checked>
-                                <span class="text-sm text-gray-700">Automatically submit when time expires</span>
-                            </label>
-                        </div>
+                        </div>                            <div>
+                                <label class="flex items-center">
+                                    <input type="checkbox" name="auto_submit" value="1" class="mr-3" checked>
+                                    <span class="text-sm text-gray-700">Automatically submit when time expires</span>
+                                </label>
+                            </div>
                     </div>
                 </div>
             </div>
@@ -780,7 +794,11 @@
 
         // Exam actions
         function saveAsDraft() {
-            alert(`Exam saved as draft! You can continue editing later from your drafts folder.`);
+            if (!validateForm()) {
+                return;
+            }
+            
+            submitExamForm('draft');
         }
 
         function previewExam() {
@@ -795,21 +813,12 @@
         }
 
         function publishExam() {
-            if (questionCount === 0) {
-                alert('Please add at least one question before publishing the exam.');
+            if (!validateForm()) {
                 return;
             }
             
             if (confirm('Are you sure you want to publish this exam? Students will be able to access it immediately.')) {
-                // Here you would submit the form with status 'published'
-                alert(`Exam published successfully!
-                
-✅ Available to students immediately
-📧 Students have been notified
-📅 Scheduled for configured dates
-🔒 Security settings active
-📊 Results will be tracked
-📋 Accessible from course dashboard`);
+                submitExamForm('publish');
             }
         }
 
@@ -826,6 +835,101 @@
 ⏰ Reminder notifications set
 📋 Visible in course calendar
 ✅ All settings preserved`);
+        }
+
+        // Form validation function
+        function validateForm() {
+            const form = document.getElementById('examForm');
+            const formData = new FormData(form);
+            
+            // Check required fields
+            const title = formData.get('title');
+            const courseId = formData.get('course_id');
+            const totalPoints = formData.get('total_points');
+            const passingScore = formData.get('passing_score');
+            const duration = formData.get('duration');
+            
+            if (!title || title.trim() === '') {
+                alert('Please enter an exam title.');
+                nextStep(1); // Go back to step 1
+                return false;
+            }
+            
+            if (!courseId) {
+                alert('Please select a course.');
+                nextStep(1); // Go back to step 1
+                return false;
+            }
+            
+            if (!totalPoints || totalPoints <= 0) {
+                alert('Please enter a valid total points value.');
+                nextStep(1); // Go back to step 1
+                return false;
+            }
+            
+            if (!passingScore || passingScore < 0 || passingScore > 100) {
+                alert('Please enter a valid passing score (0-100).');
+                nextStep(1); // Go back to step 1
+                return false;
+            }
+            
+            if (!duration || duration <= 0) {
+                alert('Please enter a valid exam duration.');
+                nextStep(1); // Go back to step 1
+                return false;
+            }
+            
+            return true;
+        }
+
+        // Enhanced form submission with loading states
+        function submitExamForm(action) {
+            const form = document.getElementById('examForm');
+            
+            // Show loading state
+            const submitButtons = document.querySelectorAll('button[onclick*="publish"], button[onclick*="saveAsDraft"]');
+            submitButtons.forEach(button => {
+                button.disabled = true;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+                button.setAttribute('data-original', originalText);
+            });
+            
+            // Set the form action
+            if (action === 'publish') {
+                let publishInput = form.querySelector('input[name="publish"]');
+                if (!publishInput) {
+                    publishInput = document.createElement('input');
+                    publishInput.type = 'hidden';
+                    publishInput.name = 'publish';
+                    publishInput.value = '1';
+                    form.appendChild(publishInput);
+                }
+                
+                // Remove draft input if exists
+                const draftInput = form.querySelector('input[name="save_draft"]');
+                if (draftInput) {
+                    draftInput.remove();
+                }
+            } else if (action === 'draft') {
+                let draftInput = form.querySelector('input[name="save_draft"]');
+                if (!draftInput) {
+                    draftInput = document.createElement('input');
+                    draftInput.type = 'hidden';
+                    draftInput.name = 'save_draft';
+                    draftInput.value = '1';
+                    form.appendChild(draftInput);
+                }
+                
+                // Remove publish input if exists
+                const publishInput = form.querySelector('input[name="publish"]');
+                if (publishInput) {
+                    publishInput.remove();
+                }
+            }
+            
+            // Submit the form
+            form.submit();
         }
     </script>
 </body>

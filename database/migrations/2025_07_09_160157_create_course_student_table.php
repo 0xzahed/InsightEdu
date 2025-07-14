@@ -11,16 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('course_student', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('course_id')->constrained()->onDelete('cascade');
-            $table->foreignId('student_id')->references('id')->on('users')->onDelete('cascade');
-            $table->timestamp('enrolled_at')->useCurrent();
-            $table->timestamps();
-            
-            // Prevent duplicate enrollments
-            $table->unique(['course_id', 'student_id']);
-        });
+        if (!Schema::hasTable('course_student')) {
+            Schema::create('course_student', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('course_id')->constrained()->onDelete('cascade');
+                $table->foreignId('student_id')->references('id')->on('users')->onDelete('cascade');
+                $table->timestamp('enrolled_at')->useCurrent();
+                $table->timestamps();
+                
+                // Prevent duplicate enrollments
+                $table->unique(['course_id', 'student_id']);
+            });
+        }
     }
 
     /**

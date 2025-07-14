@@ -96,6 +96,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/students/{student}/message', [StudentController::class, 'sendMessage'])->name('students.message');
 });
 
+// Instructor routes
+Route::middleware(['auth'])->group(function () {
+    Route::get('/gradebook', [App\Http\Controllers\GradebookController::class, 'index'])->name('gradebook.index');
+    Route::post('/gradebook/update-grade', [App\Http\Controllers\GradebookController::class, 'updateGrade'])->name('gradebook.update-grade');
+});
+
 Route::get('/test-db', function () {
     try {
         $connection = DB::connection();

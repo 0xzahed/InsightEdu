@@ -158,13 +158,12 @@
                     Assignments
                 </a>
                 
-                <a href="{{ route('exams.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('exams.create') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-clipboard-check mr-3 text-lg"></i>
-                    Exams & Quizzes
+                    Exams
                 </a>
-                
-                <a href="#" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
-                    <i class="fas fa-chart-line mr-3 text-lg"></i>
+                <a href="{{ route('gradebook.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                    <i class="fas fa-book-open mr-3 text-lg"></i>
                     Gradebook
                 </a>
                 

@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Grade extends Model
+{
+    protected $fillable = [
+        'student_id',
+        'course_id', 
+        'assignment_type',
+        'grade',
+        'max_points'
+    ];
+
+    protected $casts = [
+        'grade' => 'decimal:2',
+        'max_points' => 'decimal:2'
+    ];
+
+    // Relationship with student
+    public function student()
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
+
+    // Relationship with course
+    public function course()
+    {
+        return $this->belongsTo(Course::class);
+    }
+}
