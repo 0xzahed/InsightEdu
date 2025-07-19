@@ -1,10 +1,12 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Course;
 use App\Models\Assignment;
+use App\Models\Announcement;
 
 class DashboardController extends Controller
 {
@@ -17,16 +19,18 @@ class DashboardController extends Controller
             ->where('due_date', '>=', now())
             ->orderBy('due_date')->get();
         $pendingAssignments = $assignments->count();
-        
-        // Dynamic announcements from database (if Announcement model exists)
-        $announcements = collect(); 
-        
+
+        // Get recent announcements for enrolled courses
+        $announcements = Announcement::whereHas('course.students', function ($query) use ($user) {
+            $query->where('student_id', $user->id);
+        })->with(['course', 'instructor'])->orderBy('created_at', 'desc')->limit(5)->get();
+
         // Dynamic exams from database (if Exam model exists)
-        $exams = collect(); 
+        $exams = collect();
         $upcomingExams = $exams->count();
-        
+
         // Dynamic grades from database (if Grade model exists)
-        $grades = collect(); 
+        $grades = collect();
         $averageGrade = $grades->avg('score') ?? null;
 
         $colorPalettes = [
@@ -60,16 +64,25 @@ class DashboardController extends Controller
         $courses = Course::where('instructor_id', $user->id)->get();
         $assignments = Assignment::whereIn('course_id', $courses->pluck('id'))->orderBy('due_date')->get();
 
+        // Get recent announcements for instructor's courses
+        $announcements = Announcement::where('instructor_id', $user->id)
+            ->with(['course'])
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
+
         // Dynamic stats
         $activeCourses = $courses->count();
-        $totalStudents = $courses->sum(function($course) { return $course->students()->count(); });
+        $totalStudents = $courses->sum(function ($course) {
+            return $course->students()->count();
+        });
         $pendingAssignments = $assignments->count();
         $todaysClasses = 0; // Dynamic - count from schedule/timetable table if exists
         $currentSemester = date('F Y'); // Dynamic - current date instead of hardcoded
 
         // Example dynamic courses array for dashboard cards
         // Dynamic courses array - only process if courses exist
-        $coursesArr = $courses->map(function($course, $i) {
+        $coursesArr = $courses->map(function ($course, $i) {
             $colors = ['bg-blue-600', 'bg-green-600', 'bg-purple-600', 'bg-red-600'];
             $icons = ['fas fa-code', 'fas fa-database', 'fas fa-brain', 'fas fa-network-wired'];
             return [
@@ -83,7 +96,7 @@ class DashboardController extends Controller
         });
 
         // Dynamic assignments array - only process if assignments exist
-        $assignmentsArr = $assignments->map(function($a, $i) {
+        $assignmentsArr = $assignments->map(function ($a, $i) {
             $borders = ['border-orange-200', 'border-red-200', 'border-blue-200'];
             $bgs = ['bg-orange-50', 'bg-red-50', 'bg-blue-50'];
             $dots = ['bg-orange-500', 'bg-red-500', 'bg-blue-500'];
@@ -107,10 +120,10 @@ class DashboardController extends Controller
 
         // Dynamic quick actions array
         $quickActions = [
-            [ 'bg' => 'bg-blue-50', 'hover' => 'bg-blue-100', 'icon' => 'fas fa-plus', 'icon_color' => 'text-blue-600', 'text_color' => 'text-blue-700', 'label' => 'Create Assignment' ],
-            [ 'bg' => 'bg-green-50', 'hover' => 'bg-green-100', 'icon' => 'fas fa-bullhorn', 'icon_color' => 'text-green-600', 'text_color' => 'text-green-700', 'label' => 'Send Announcement' ],
-            [ 'bg' => 'bg-purple-50', 'hover' => 'bg-purple-100', 'icon' => 'fas fa-chart-bar', 'icon_color' => 'text-purple-600', 'text_color' => 'text-purple-700', 'label' => 'View Analytics' ],
-            [ 'bg' => 'bg-orange-50', 'hover' => 'bg-orange-100', 'icon' => 'fas fa-calendar-plus', 'icon_color' => 'text-orange-600', 'text_color' => 'text-orange-700', 'label' => 'Schedule Class' ],
+            ['bg' => 'bg-blue-50', 'hover' => 'bg-blue-100', 'icon' => 'fas fa-plus', 'icon_color' => 'text-blue-600', 'text_color' => 'text-blue-700', 'label' => 'Create Assignment'],
+            ['bg' => 'bg-green-50', 'hover' => 'bg-green-100', 'icon' => 'fas fa-bullhorn', 'icon_color' => 'text-green-600', 'text_color' => 'text-green-700', 'label' => 'Send Announcement'],
+            ['bg' => 'bg-purple-50', 'hover' => 'bg-purple-100', 'icon' => 'fas fa-chart-bar', 'icon_color' => 'text-purple-600', 'text_color' => 'text-purple-700', 'label' => 'View Analytics'],
+            ['bg' => 'bg-orange-50', 'hover' => 'bg-orange-100', 'icon' => 'fas fa-calendar-plus', 'icon_color' => 'text-orange-600', 'text_color' => 'text-orange-700', 'label' => 'Schedule Class'],
         ];
 
         return view('dashboard.instructor', [
@@ -125,6 +138,7 @@ class DashboardController extends Controller
             'schedule' => $schedule,
             'activities' => $activities,
             'quickActions' => $quickActions,
+            'announcements' => $announcements,
         ]);
     }
 

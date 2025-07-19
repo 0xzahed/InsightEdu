@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,54 +10,158 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-        .card-hover { transition: all 0.3s ease; }
-        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
-        .progress-bar { transition: width 0.5s ease; }
-        .notification-dot { animation: pulse 2s infinite; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+
+        .notification-dot {
+            animation: pulse 2s infinite;
+        }
+
         @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
         }
 
         /* Adjust layout for sidebar and main content */
         .main-content {
-            margin-left: 16rem; /* Adjust margin to align with sidebar width */
-            padding-top: 4rem; /* Ensure content starts below the fixed header */
-            background-color: #f9fafb; /* Add a background color for better visibility */
-            min-height: calc(100vh - 4rem); /* Ensure it covers the viewport height minus header */
+            margin-left: 16rem;
+            /* Adjust margin to align with sidebar width */
+            padding-top: 4rem;
+            /* Ensure content starts below the fixed header */
+            background-color: #f9fafb;
+            /* Add a background color for better visibility */
+            min-height: calc(100vh - 4rem);
+            /* Ensure it covers the viewport height minus header */
         }
 
         @media (max-width: 1024px) {
             .main-content {
-                margin-left: 0; /* Reset margin for smaller screens */
+                margin-left: 0;
+                /* Reset margin for smaller screens */
             }
         }
 
         .sidebar {
-            position: fixed; /* Ensure the sidebar stays fixed */
-            top: 4rem; /* Align below the header */
+            position: fixed;
+            /* Ensure the sidebar stays fixed */
+            top: 4rem;
+            /* Align below the header */
             left: 0;
-            width: 16rem; /* Sidebar width */
-            height: calc(100vh - 4rem); /* Sidebar height minus header */
-            background-color: #ffffff; /* Sidebar background color */
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Add shadow for better visibility */
+            width: 16rem;
+            /* Sidebar width */
+            height: calc(100vh - 4rem);
+            /* Sidebar height minus header */
+            background-color: #ffffff;
+            /* Sidebar background color */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            /* Add shadow for better visibility */
         }
 
         @media (max-width: 1024px) {
             .sidebar {
-                position: absolute; /* Change position for smaller screens */
-                transform: translateX(-100%); /* Hide sidebar by default */
-                transition: transform 0.3s ease-in-out; /* Smooth transition */
+                position: absolute;
+                /* Change position for smaller screens */
+                transition: transform 0.3s ease-in-out;
+                /* Smooth transition */
+                z-index: 30;
             }
 
-            .sidebar.open {
-                transform: translateX(0); /* Show sidebar when open */
+            .sidebar.-translate-x-full {
+                transform: translateX(-100%);
+                /* Hide sidebar when hidden */
+            }
+
+            .sidebar:not(.-translate-x-full) {
+                transform: translateX(0);
+                /* Show sidebar when visible */
+            }
+        }
+
+        /* Notification Popup Styles */
+        .notification-popup {
+            position: fixed;
+            top: 4.5rem;
+            right: 1rem;
+            width: 320px;
+            max-height: 400px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border: 1px solid #e5e7eb;
+            z-index: 9999;
+            transform: translateY(-10px);
+            opacity: 0;
+            visibility: hidden;
+            display: none;
+            transition: all 0.3s ease;
+        }
+
+        .notification-popup.show {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+            display: block;
+        }
+
+        .notification-item {
+            transition: background-color 0.2s ease;
+        }
+
+        .notification-item:hover {
+            background-color: #f9fafb;
+        }
+
+        .notification-badge {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-3px);
+            }
+
+            60% {
+                transform: translateY(-1px);
             }
         }
     </style>
 </head>
+
 <body class="bg-gray-50 min-h-screen">
     <!-- Navigation Header -->
     <nav class="bg-white shadow-lg border-b border-gray-200 fixed w-full top-0 z-40">
@@ -78,9 +183,9 @@
                 <div class="flex items-center space-x-4">
                     <!-- Notifications -->
                     <div class="relative">
-                        <button class="p-2 text-gray-600 hover:text-indigo-600 relative">
+                        <button id="notificationBtn" class="p-2 text-gray-600 hover:text-indigo-600 relative" onclick="toggleNotificationPopup()">
                             <i class="fas fa-bell text-xl"></i>
-                            <span class="notification-dot absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+                            <span class="notification-badge absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full text-xs text-white flex items-center justify-center">3</span>
                         </button>
                     </div>
 
@@ -96,7 +201,7 @@
                             </div>
                             <i class="fas fa-chevron-down text-gray-400"></i>
                         </button>
-                        
+
                         <!-- Dropdown Menu -->
                         <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                             <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
@@ -107,7 +212,7 @@
                             </a>
                             <hr class="my-1">
                             <a href="{{ route('logout') }}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                                onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                                 <i class="fas fa-sign-out-alt mr-2"></i>Logout
                             </a>
                             <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
@@ -121,7 +226,7 @@
     </nav>
 
     <!-- Sidebar -->
-    <div id="sidebar" class="sidebar">
+    <div id="sidebar" class="sidebar -translate-x-full lg:translate-x-0">
         <div class="flex flex-col h-full pt-16">
             <!-- Sidebar Header -->
             <div class="px-6 py-4 border-b border-gray-200">
@@ -142,22 +247,22 @@
                     <i class="fas fa-home mr-3 text-lg"></i>
                     Dashboard
                 </a>
-                
+
                 <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-chalkboard-teacher mr-3 text-lg"></i>
                     My Courses
                 </a>
-                
+
                 <a href="{{ route('students.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-users mr-3 text-lg"></i>
                     Students
                 </a>
-                
+
                 <a href="{{ route('assignments.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-tasks mr-3 text-lg"></i>
                     Assignments
                 </a>
-                
+
                 <a href="{{ route('exams.create') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-clipboard-check mr-3 text-lg"></i>
                     Exams
@@ -166,12 +271,12 @@
                     <i class="fas fa-book-open mr-3 text-lg"></i>
                     Gradebook
                 </a>
-                
-                <a href="#" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+
+                <a href="{{ route('announcements.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-bullhorn mr-3 text-lg"></i>
                     Announcements
                 </a>
-                
+
                 <a href="#" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-calendar-alt mr-3 text-lg"></i>
                     Schedule
@@ -179,12 +284,12 @@
 
                 <!-- Divider -->
                 <div class="border-t border-gray-200 my-4"></div>
-                
+
                 <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-plus-circle mr-3 text-lg"></i>
                     Create Course
                 </a>
-                
+
                 <a href="#" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-chart-bar mr-3 text-lg"></i>
                     Analytics
@@ -391,22 +496,22 @@
                         <div class="p-6">
                             <div class="grid grid-cols-2 gap-3">
                                 @foreach($quickActions as $action)
-                                    @if($action['label'] === 'Create Assignment')
-                                        <a href="{{ route('assignments.create') }}" class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors block">
-                                            <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
-                                            <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
-                                        </a>
-                                    @elseif($action['label'] === 'Manage Courses')
-                                        <a href="{{ route('courses.index') }}" class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors block">
-                                            <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
-                                            <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
-                                        </a>
-                                    @else
-                                        <button class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors">
-                                            <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
-                                            <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
-                                        </button>
-                                    @endif
+                                @if($action['label'] === 'Create Assignment')
+                                <a href="{{ route('assignments.create') }}" class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors block">
+                                    <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
+                                    <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
+                                </a>
+                                @elseif($action['label'] === 'Manage Courses')
+                                <a href="{{ route('courses.index') }}" class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors block">
+                                    <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
+                                    <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
+                                </a>
+                                @else
+                                <button class="p-3 {{ $action['bg'] }} hover:{{ $action['hover'] }} rounded-lg text-center transition-colors">
+                                    <i class="{{ $action['icon'] }} {{ $action['icon_color'] }} text-lg mb-2"></i>
+                                    <p class="text-xs {{ $action['text_color'] }} font-medium">{{ $action['label'] }}</p>
+                                </button>
+                                @endif
                                 @endforeach
                             </div>
                         </div>
@@ -459,20 +564,20 @@
                 if (this.getAttribute('href') === '#') {
                     e.preventDefault();
                 }
-                
+
                 // Remove active class from all items
                 navItems.forEach(nav => {
                     nav.classList.remove('active', 'bg-purple-100', 'text-purple-700');
                     nav.classList.add('text-gray-600');
                 });
-                
+
                 // Add active class to clicked item (only for placeholder links)
                 if (this.getAttribute('href') === '#') {
                     this.classList.add('active', 'bg-purple-100', 'text-purple-700');
                     this.classList.remove('text-gray-600');
                 }
-                
-                // Close sidebar on mobile after selection
+
+                // Close sidebar on mobile after selection (but keep it open on desktop)
                 if (window.innerWidth < 1024) {
                     sidebar.classList.add('-translate-x-full');
                     sidebarOverlay.classList.add('hidden');
@@ -506,6 +611,193 @@
 
         // Update dashboard every 30 seconds
         setInterval(updateDashboard, 30000);
+
+        // Simple notification toggle function
+        function toggleNotificationPopup() {
+            console.log('toggleNotificationPopup called');
+            const popup = document.getElementById('notificationPopup');
+            if (popup) {
+                console.log('Popup found, current classes:', popup.classList.toString());
+
+                if (popup.classList.contains('show')) {
+                    popup.classList.remove('show');
+                    console.log('Hiding popup');
+                } else {
+                    popup.classList.add('show');
+                    console.log('Showing popup');
+                }
+
+                console.log('Popup classes after toggle:', popup.classList.toString());
+            } else {
+                console.error('Popup not found');
+            }
+        }
+
+        // Close popup when clicking outside
+        document.addEventListener('click', function(e) {
+            const popup = document.getElementById('notificationPopup');
+            const button = document.getElementById('notificationBtn');
+
+            if (popup && button && !popup.contains(e.target) && !button.contains(e.target)) {
+                popup.classList.remove('show');
+            }
+        });
+
+        // Wait for DOM to load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, setting up notifications...');
+
+            // Notification Popup Functionality
+            const notificationBtn = document.getElementById('notificationBtn');
+            const notificationPopup = document.getElementById('notificationPopup');
+
+            console.log('Notification button:', notificationBtn);
+            console.log('Notification popup:', notificationPopup);
+
+            if (notificationBtn && notificationPopup) {
+                console.log('Both elements found, adding event listener...');
+
+                notificationBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log('Notification button clicked!'); // Debug log
+
+                    // Force show the popup
+                    notificationPopup.style.display = 'block';
+                    notificationPopup.style.visibility = 'visible';
+                    notificationPopup.style.opacity = '1';
+                    notificationPopup.style.transform = 'translateY(0)';
+
+                    notificationPopup.classList.toggle('show');
+                    console.log('Popup classes:', notificationPopup.classList.toString());
+                });
+
+                // Close notification popup when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!notificationPopup.contains(e.target) && !notificationBtn.contains(e.target)) {
+                        notificationPopup.classList.remove('show');
+                        notificationPopup.style.display = 'none';
+                    }
+                });
+            } else {
+                console.error('Notification elements not found');
+                console.error('Button element:', notificationBtn);
+                console.error('Popup element:', notificationPopup);
+            }
+        });
+
+        // Mark notification as read
+        function markAsRead(notificationId) {
+            const notification = document.getElementById('notification-' + notificationId);
+            if (notification) {
+                notification.classList.remove('bg-blue-50');
+                notification.classList.add('bg-gray-50');
+
+                // Update notification count
+                const badge = document.querySelector('.notification-badge');
+                const currentCount = parseInt(badge.textContent) || 0;
+                if (currentCount > 0) {
+                    badge.textContent = currentCount - 1;
+                    if (currentCount - 1 === 0) {
+                        badge.style.display = 'none';
+                    }
+                }
+            }
+        }
     </script>
+
+    <!-- Notification Popup -->
+    <div id="notificationPopup" class="notification-popup">
+        <!-- Header -->
+        <div class="p-4 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-semibold text-gray-800">Notifications</h3>
+                <span class="text-xs bg-indigo-100 text-indigo-600 px-2 py-1 rounded-full">3 New</span>
+            </div>
+        </div>
+
+        <!-- Notifications List -->
+        <div class="max-h-80 overflow-y-auto">
+            <!-- New Assignment Submission -->
+            <div id="notification-1" class="notification-item p-4 border-b border-gray-100 bg-blue-50">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-file-upload text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">New Assignment Submission</p>
+                        <p class="text-xs text-gray-600">John Doe submitted "Laravel Project"</p>
+                        <p class="text-xs text-gray-400 mt-1">2 minutes ago</p>
+                    </div>
+                    <button onclick="markAsRead(1)" class="text-xs text-indigo-600 hover:text-indigo-800">Mark Read</button>
+                </div>
+            </div>
+
+            <!-- Course Enrollment -->
+            <div id="notification-2" class="notification-item p-4 border-b border-gray-100 bg-blue-50">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-user-plus text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">New Student Enrollment</p>
+                        <p class="text-xs text-gray-600">Sarah Smith enrolled in "Web Development"</p>
+                        <p class="text-xs text-gray-400 mt-1">15 minutes ago</p>
+                    </div>
+                    <button onclick="markAsRead(2)" class="text-xs text-indigo-600 hover:text-indigo-800">Mark Read</button>
+                </div>
+            </div>
+
+            <!-- Exam Completion -->
+            <div id="notification-3" class="notification-item p-4 border-b border-gray-100 bg-blue-50">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-clipboard-check text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Exam Completed</p>
+                        <p class="text-xs text-gray-600">Mike Johnson completed "Midterm Exam"</p>
+                        <p class="text-xs text-gray-400 mt-1">1 hour ago</p>
+                    </div>
+                    <button onclick="markAsRead(3)" class="text-xs text-indigo-600 hover:text-indigo-800">Mark Read</button>
+                </div>
+            </div>
+
+            <!-- Older notifications -->
+            <div class="notification-item p-4 border-b border-gray-100">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-comments text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">New Comment</p>
+                        <p class="text-xs text-gray-600">Student asked a question about Assignment 3</p>
+                        <p class="text-xs text-gray-400 mt-1">3 hours ago</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notification-item p-4">
+                <div class="flex items-start space-x-3">
+                    <div class="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-calendar text-white text-xs"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">Assignment Due Soon</p>
+                        <p class="text-xs text-gray-600">"React Project" deadline is tomorrow</p>
+                        <p class="text-xs text-gray-400 mt-1">6 hours ago</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-3 border-t border-gray-200 bg-gray-50">
+            <button class="w-full text-center text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+                View All Notifications
+            </button>
+        </div>
+    </div>
 </body>
+
 </html>

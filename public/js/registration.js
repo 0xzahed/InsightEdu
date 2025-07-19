@@ -1,172 +1,151 @@
 // Registration page JS logic
 console.log('Registration page loaded');
 
-document.addEventListener('DOMContentLoaded', function() {
-    // Role selection functionality
-    const roleButtons = document.querySelectorAll('[data-role]');
+document.addEventListener('DOMContentLoaded', function () {
+    const roleCards = document.querySelectorAll('.role-card');
     const idField = document.getElementById('idField');
     const idLabel = document.getElementById('idLabel');
-    const userId = document.getElementById('userId');
-    const roleInput = document.getElementById('role');
+    const userIdInput = document.getElementById('userId');
     const form = document.getElementById('registrationForm');
-    let selectedRole = '';
+    const submitBtn = document.getElementById('submitBtn');
+    const submitText = document.getElementById('submitText');
+    const submitLoader = document.getElementById('submitLoader');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordField = document.getElementById('password');
 
-    console.log('Role buttons found:', roleButtons.length);
-    console.log('ID field:', idField);
-    console.log('Role input:', roleInput);
+    let selectedRole = null;
 
-    // Handle role button clicks
-    roleButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            console.log('Role button clicked:', this.getAttribute('data-role'));
-            
-            // Remove active class from all buttons
-            roleButtons.forEach(btn => {
-                btn.classList.remove('bg-white', 'text-indigo-600', 'ring-2', 'ring-white');
-                btn.classList.add('bg-white/10');
-                // Reset text color for icons and text
-                const icon = btn.querySelector('i');
-                const text = btn.querySelector('p');
-                if (icon) icon.classList.remove('text-indigo-600');
-                if (icon) icon.classList.add('text-white');
-                if (text) text.classList.remove('text-indigo-600');
-                if (text) text.classList.add('text-white');
-            });
-            
-            // Add active class to clicked button
-            this.classList.remove('bg-white/10');
-            this.classList.add('bg-white', 'text-indigo-600', 'ring-2', 'ring-white');
-            
-            // Update icon and text colors for selected button
-            const icon = this.querySelector('i');
-            const text = this.querySelector('p');
-            if (icon) {
-                icon.classList.remove('text-white');
-                icon.classList.add('text-indigo-600');
-            }
-            if (text) {
-                text.classList.remove('text-white');
-                text.classList.add('text-indigo-600');
-            }
-            
+    // Role selection functionality
+    roleCards.forEach(card => {
+        card.addEventListener('click', function () {
+            // Remove selection from all cards
+            roleCards.forEach(c => c.classList.remove('selected'));
+
+            // Add selection to clicked card
+            this.classList.add('selected');
+
             // Get selected role
-            selectedRole = this.getAttribute('data-role');
-            console.log('Selected role:', selectedRole);
-            
-            // Set the role value in hidden input
-            if (roleInput) {
-                roleInput.value = selectedRole;
+            selectedRole = this.dataset.role;
+
+            // Show ID field and update labels
+            idField.classList.remove('hidden');
+
+            if (selectedRole === 'student') {
+                idLabel.textContent = 'Student ID';
+                userIdInput.placeholder = 'Enter your Student ID';
+                userIdInput.name = 'student_id';
+            } else if (selectedRole === 'instructor') {
+                idLabel.textContent = 'Employee ID';
+                userIdInput.placeholder = 'Enter your Employee ID';
+                userIdInput.name = 'employee_id';
             }
-            
-            // Show/hide ID field and update labels
-            if (selectedRole && idField) {
-                idField.classList.remove('hidden');
-                
-                if (selectedRole === 'student') {
-                    idLabel.textContent = 'Student ID';
-                    userId.placeholder = 'Enter your Student ID (e.g., 123-45-6789)';
-                    userId.name = 'student_id';
-                } else if (selectedRole === 'instructor') {
-                    idLabel.textContent = 'Employee ID';
-                    userId.placeholder = 'Enter your Employee ID (e.g., EMP-123)';
-                    userId.name = 'employee_id';
-                }
+
+            // Add hidden input for role
+            let roleInput = document.querySelector('input[name="role"]');
+            if (!roleInput) {
+                roleInput = document.createElement('input');
+                roleInput.type = 'hidden';
+                roleInput.name = 'role';
+                form.appendChild(roleInput);
             }
+            roleInput.value = selectedRole;
+
+            // Hide role error if visible
+            document.getElementById('roleError').classList.add('hidden');
         });
     });
 
     // Password visibility toggle
-    const togglePassword = document.getElementById('togglePassword');
-    const password = document.getElementById('password');
-    
-    if (togglePassword && password) {
-        togglePassword.addEventListener('click', function() {
-            const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
-            password.setAttribute('type', type);
-            
-            const icon = this.querySelector('i');
-            if (type === 'password') {
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
-            } else {
-                icon.classList.remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
-            }
-        });
-    }
+    togglePassword.addEventListener('click', function () {
+        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordField.setAttribute('type', type);
+
+        const icon = this.querySelector('i');
+        icon.classList.toggle('fa-eye');
+        icon.classList.toggle('fa-eye-slash');
+    });
 
     // Form validation and submission
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            // Check if role is selected
-            if (!selectedRole) {
-                e.preventDefault();
-                alert('Please select a role (Student or Instructor)');
-                return false;
-            }
+    form.addEventListener('submit', function (e) {
+        let isValid = true;
 
-            // Add role to form data
-            const existingRoleInput = form.querySelector('input[name="role"]');
-            if (existingRoleInput) {
-                existingRoleInput.value = selectedRole;
-            } else {
-                const roleInput = document.createElement('input');
-                roleInput.type = 'hidden';
-                roleInput.name = 'role';
-                roleInput.value = selectedRole;
-                form.appendChild(roleInput);
-            }
+        // Role validation
+        if (!selectedRole) {
+            document.getElementById('roleError').classList.remove('hidden');
+            isValid = false;
+        }
 
-            // Show loading state
-            const submitBtn = document.getElementById('submitBtn');
-            const submitText = document.getElementById('submitText');
-            const submitLoader = document.getElementById('submitLoader');
-            
-            if (submitBtn) {
-                submitBtn.disabled = true;
+        // Email validation for DIU domain
+        const email = document.getElementById('email').value;
+        if (email && !email.endsWith('@diu.edu.bd')) {
+            isValid = false;
+        }
+
+        // Password confirmation validation
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (password !== confirmPassword) {
+            // Add error styling
+            document.getElementById('confirmPassword').classList.add('border-red-400');
+            isValid = false;
+        } else {
+            document.getElementById('confirmPassword').classList.remove('border-red-400');
+        }
+
+        if (!isValid) {
+            e.preventDefault();
+            return;
+        }
+
+        // Show loading state
+        submitBtn.disabled = true;
+        submitText.textContent = 'Creating Account...';
+        submitLoader.classList.remove('hidden');
+    });
+
+    // Real-time email validation
+    document.getElementById('email').addEventListener('blur', function () {
+        const email = this.value;
+        const emailError = this.parentNode.querySelector('.text-red-300');
+
+        if (email && !email.endsWith('@diu.edu.bd')) {
+            this.classList.add('border-red-400');
+            if (!emailError) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'text-red-300 text-sm mt-1';
+                errorDiv.textContent = 'Email must be a valid @diu.edu.bd address.';
+                this.parentNode.appendChild(errorDiv);
             }
-            if (submitText) {
-                submitText.textContent = 'Creating Account...';
+        } else {
+            this.classList.remove('border-red-400');
+            if (emailError) {
+                emailError.remove();
             }
-            if (submitLoader) {
-                submitLoader.classList.remove('hidden');
-            }
+        }
+    });
+
+    // Real-time password confirmation validation
+    document.getElementById('confirmPassword').addEventListener('input', function () {
+        const password = document.getElementById('password').value;
+        const confirmPassword = this.value;
+
+        if (confirmPassword && password !== confirmPassword) {
+            this.classList.add('border-red-400');
+        } else {
+            this.classList.remove('border-red-400');
+        }
+    });
+
+    // Input animations and focus effects
+    const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function () {
+            this.parentNode.classList.add('transform', 'scale-105');
         });
-    }
 
-    // Password confirmation validation
-    const passwordField = document.getElementById('password');
-    const confirmPasswordField = document.getElementById('password_confirmation');
-    
-    function validatePasswords() {
-        if (confirmPasswordField && confirmPasswordField.value && passwordField && passwordField.value !== confirmPasswordField.value) {
-            confirmPasswordField.setCustomValidity('Passwords do not match');
-        } else if (confirmPasswordField) {
-            confirmPasswordField.setCustomValidity('');
-        }
-    }
-    
-    if (passwordField && confirmPasswordField) {
-        passwordField.addEventListener('input', validatePasswords);
-        confirmPasswordField.addEventListener('input', validatePasswords);
-    }
-
-    // Handle form persistence after validation errors
-    // Check if there are old values and restore the form state
-    const oldStudentId = '{{ old("student_id") }}';
-    const oldEmployeeId = '{{ old("employee_id") }}';
-    
-    if (oldStudentId) {
-        const studentButton = document.querySelector('[data-role="student"]');
-        if (studentButton) {
-            studentButton.click();
-            userId.value = oldStudentId;
-        }
-    } else if (oldEmployeeId) {
-        const instructorButton = document.querySelector('[data-role="instructor"]');
-        if (instructorButton) {
-            instructorButton.click();
-            userId.value = oldEmployeeId;
-        }
-    }
+        input.addEventListener('blur', function () {
+            this.parentNode.classList.remove('transform', 'scale-105');
+        });
+    });
 });
