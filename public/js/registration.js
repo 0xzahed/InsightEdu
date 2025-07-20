@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (selectedRole === 'student') {
                 idLabel.textContent = 'Student ID';
-                userIdInput.placeholder = 'Enter your Student ID';
+                userIdInput.placeholder = '221-15-4716';
                 userIdInput.name = 'student_id';
             } else if (selectedRole === 'instructor') {
                 idLabel.textContent = 'Employee ID';

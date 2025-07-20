@@ -64,7 +64,7 @@ class MaterialController extends Controller
                 // Check if Google Drive is properly configured
                 if (!config('services.google.refresh_token') || config('services.google.refresh_token') === 'your_refresh_token_here') {
                     return response()->json([
-                        'success' => false, 
+                        'success' => false,
                         'message' => 'Google Drive is not configured. Please authorize Google Drive access first.',
                         'auth_url' => route('google.authorize')
                     ], 400);
@@ -72,13 +72,13 @@ class MaterialController extends Controller
 
                 // Get or create course folder in Google Drive
                 $folderResult = $this->googleDriveService->getOrCreateCourseFolder(
-                    $course->code, 
+                    $course->code,
                     $course->title
                 );
-                
+
                 if (!$folderResult['success']) {
                     return response()->json([
-                        'success' => false, 
+                        'success' => false,
                         'message' => 'Failed to create course folder: ' . $folderResult['error']
                     ], 500);
                 }
@@ -93,20 +93,20 @@ class MaterialController extends Controller
 
                 // Upload file to the course folder
                 $result = $this->googleDriveService->uploadFile(
-                    $file, 
-                    $materialData['file_name'], 
+                    $file,
+                    $materialData['file_name'],
                     $folderResult['folder_id']
                 );
-                
+
                 if (!$result['success']) {
                     return response()->json([
-                        'success' => false, 
+                        'success' => false,
                         'message' => 'Failed to upload to Google Drive: ' . $result['error']
                     ], 500);
                 }
 
                 $materialData['google_drive_id'] = $result['file_id'];
-                
+
                 // Make file public if requested
                 if ($isPublic) {
                     $this->googleDriveService->makeFilePublic($result['file_id']);
@@ -128,7 +128,6 @@ class MaterialController extends Controller
                     'folder_link' => $course->google_drive_folder_link
                 ] : null
             ]);
-
         } catch (\Exception $e) {
             Log::error('Upload failed', [
                 'error' => $e->getMessage(),
@@ -138,6 +137,92 @@ class MaterialController extends Controller
                 'success' => false,
                 'message' => 'Upload failed: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Store a newly created material from course details page form
+     */
+    public function store(Request $request, Course $course)
+    {
+        // Check if user is instructor of this course
+        if (!Auth::check() || Auth::user()->id !== $course->instructor_id) {
+            return redirect()->back()->with('error', 'Unauthorized access');
+        }
+
+        try {
+            $request->validate([
+                'title' => 'required|string|max:255',
+                'description' => 'nullable|string|max:1000',
+                'file' => 'required|file|max:10240', // 10MB max
+                'storage_type' => 'in:local,google_drive',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return redirect()->back()->withErrors($e->validator)->withInput();
+        }
+
+        $file = $request->file('file');
+        $storageType = $request->input('storage_type', 'local');
+
+        try {
+            $materialData = [
+                'course_id' => $course->id,
+                'instructor_id' => Auth::user()->id,
+                'title' => $request->title,
+                'description' => $request->description,
+                'file_name' => $file->getClientOriginalName(),
+                'original_name' => $file->getClientOriginalName(),
+                'file_type' => $file->getMimeType(),
+                'file_size' => $file->getSize(),
+                'storage_type' => $storageType,
+                'is_public' => true,
+            ];
+
+            if ($storageType === 'google_drive') {
+                // Handle Google Drive upload
+                $folderResult = $this->googleDriveService->getOrCreateCourseFolder($course->course_code, $course->title);
+
+                if (!$folderResult['success']) {
+                    return redirect()->back()->with('error', 'Failed to create course folder: ' . $folderResult['error']);
+                }
+
+                // Update course with Google Drive folder info if newly created
+                if ($folderResult['created'] || !$course->google_drive_folder_id) {
+                    $course->update([
+                        'google_drive_folder_id' => $folderResult['folder_id'],
+                        'google_drive_folder_link' => $folderResult['web_view_link']
+                    ]);
+                }
+
+                // Upload file to the course folder
+                $result = $this->googleDriveService->uploadFile(
+                    $file,
+                    $materialData['file_name'],
+                    $folderResult['folder_id']
+                );
+
+                if (!$result['success']) {
+                    return redirect()->back()->with('error', 'Google Drive upload failed: ' . $result['error']);
+                }
+
+                $materialData['google_drive_id'] = $result['file_id'];
+                $materialData['google_drive_link'] = $result['web_view_link'];
+            } else {
+                // Store file locally
+                $path = $file->store('materials', 'public');
+                $materialData['file_path'] = $path;
+            }
+
+            // Create material record
+            $material = CourseMaterial::create($materialData);
+
+            return redirect()->back()->with('success', 'Material uploaded successfully to ' . ($storageType === 'google_drive' ? 'Google Drive' : 'local storage'));
+        } catch (\Exception $e) {
+            Log::error('Material upload failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return redirect()->back()->with('error', 'Upload failed: ' . $e->getMessage());
         }
     }
 
@@ -203,7 +288,6 @@ class MaterialController extends Controller
                 'success' => true,
                 'message' => 'Material deleted successfully'
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -252,7 +336,7 @@ class MaterialController extends Controller
 
         try {
             $result = $this->googleDriveService->handleCallback($request->code);
-            
+
             if (!$result['success']) {
                 return redirect()->route('courses.index')->with('error', 'Authorization failed: ' . $result['error']);
             }
@@ -262,7 +346,6 @@ class MaterialController extends Controller
                 'refresh_token' => $result['refresh_token'],
                 'message' => 'Google Drive authorization successful! Copy the refresh token below to your .env file.'
             ]);
-            
         } catch (\Exception $e) {
             return redirect()->route('courses.index')->with('error', 'Authorization failed: ' . $e->getMessage());
         }

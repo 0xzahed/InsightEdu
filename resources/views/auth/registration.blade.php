@@ -108,25 +108,25 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-white mb-2">First Name</label>
-                        <input type="text" id="firstName" name="first_name" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="John" value="{{ old('first_name') }}">
+                        <input type="text" id="firstName" name="first_name" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Abu" value="{{ old('first_name') }}">
                         @error('first_name')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-white mb-2">Last Name</label>
-                        <input type="text" id="lastName" name="last_name" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Doe" value="{{ old('last_name') }}">
+                        <input type="text" id="lastName" name="last_name" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Zahed" value="{{ old('last_name') }}">
                         @error('last_name')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
                     </div>
                 </div>
                 <!-- Email -->
                 <div>
-                    <label class="block text-sm font-medium text-white mb-2">Email Address</label>
-                    <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="john.doe@diu.edu.bd" value="{{ old('email') }}">
+                    <label class="block text-sm font-medium text-white mb-2">University Email Address</label>
+                    <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="abu15-4716@diu.edu.bd" value="{{ old('email') }}">
                     @error('email')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
                 </div>
                 <!-- Student ID (for students) / Employee ID (for instructors) -->
                 <div id="idField" class="hidden">
                     <label id="idLabel" class="block text-sm font-medium text-white mb-2">Student ID</label>
-                    <input type="text" id="userId" name="user_id" class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Enter your ID" value="{{ old('user_id') }}">
+                    <input type="text" id="userId" name="user_id" class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="221-15-4716" value="{{ old('user_id') }}">
                     @error('user_id')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
                 </div>
                 <!-- Password -->

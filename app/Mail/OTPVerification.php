@@ -29,7 +29,7 @@ class OTPVerification extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Email Verification Code - Course Management System',
+            subject: 'Email Verification Code - InsightEdu',
         );
     }
 

@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use Google_Client;
-use Google_Service_Drive;
-use Google_Service_Drive_DriveFile;
-use Google_Service_Drive_Permission;
+use Google\Client as Google_Client;
+use Google\Service\Drive as Google_Service_Drive;
+use Google\Service\Drive\DriveFile as Google_Service_Drive_DriveFile;
+use Google\Service\Drive\Permission as Google_Service_Drive_Permission;
 use Illuminate\Http\UploadedFile;
 use Exception;
 
@@ -16,20 +16,20 @@ class GoogleDriveService
 
     public function __construct()
     {
-        $this->client = new \Google_Client();
+        $this->client = new Google_Client();
         $this->client->setClientId(config('services.google.client_id'));
         $this->client->setClientSecret(config('services.google.client_secret'));
         $this->client->setRedirectUri(config('services.google.redirect'));
         $this->client->setAccessType('offline');
         $this->client->setApprovalPrompt('force');
-        $this->client->addScope(\Google_Service_Drive::DRIVE);
-        
+        $this->client->addScope('https://www.googleapis.com/auth/drive');
+
         // Set refresh token if available
         if (config('services.google.refresh_token') && config('services.google.refresh_token') !== 'your_refresh_token_here') {
             $this->client->setAccessToken([
                 'refresh_token' => config('services.google.refresh_token')
             ]);
-            
+
             // Try to refresh the access token
             try {
                 $this->client->fetchAccessTokenWithRefreshToken(config('services.google.refresh_token'));
@@ -37,8 +37,8 @@ class GoogleDriveService
                 // Handle refresh token error silently for now
             }
         }
-        
-        $this->service = new \Google_Service_Drive($this->client);
+
+        $this->service = new Google_Service_Drive($this->client);
     }
 
     /**
@@ -54,7 +54,7 @@ class GoogleDriveService
                 $parents = [config('services.google.folder_id')];
             }
 
-            $driveFile = new \Google_Service_Drive_DriveFile([
+            $driveFile = new Google_Service_Drive_DriveFile([
                 'name' => $folderName,
                 'mimeType' => 'application/vnd.google-apps.folder',
                 'parents' => $parents ?: null
@@ -85,15 +85,15 @@ class GoogleDriveService
     {
         try {
             $fileName = $fileName ?: time() . '_' . $file->getClientOriginalName();
-            
+
             $parents = [];
             if ($folderId) {
                 $parents = [$folderId];
             } elseif (config('services.google.folder_id')) {
                 $parents = [config('services.google.folder_id')];
             }
-            
-            $driveFile = new \Google_Service_Drive_DriveFile([
+
+            $driveFile = new Google_Service_Drive_DriveFile([
                 'name' => $fileName,
                 'parents' => $parents ?: null
             ]);
@@ -131,7 +131,7 @@ class GoogleDriveService
     {
         try {
             $query = "name='{$folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false";
-            
+
             if ($parentFolderId) {
                 $query .= " and '{$parentFolderId}' in parents";
             } elseif (config('services.google.folder_id')) {
@@ -144,7 +144,7 @@ class GoogleDriveService
             ]);
 
             $files = $response->getFiles();
-            
+
             if (count($files) > 0) {
                 return [
                     'success' => true,
@@ -174,10 +174,10 @@ class GoogleDriveService
     {
         try {
             $folderName = $courseCode . ' - ' . $courseTitle;
-            
+
             // Check if folder exists
             $existsResult = $this->folderExists($folderName);
-            
+
             if (!$existsResult['success']) {
                 return $existsResult;
             }
@@ -194,7 +194,7 @@ class GoogleDriveService
 
             // Create folder if it doesn't exist
             $createResult = $this->createFolder($folderName);
-            
+
             if ($createResult['success']) {
                 $createResult['created'] = true;
             }
@@ -219,7 +219,7 @@ class GoogleDriveService
 
             return [
                 'success' => true,
-                'content' => $content->getBody()->getContents(),
+                'content' => $content,
                 'name' => $file->name,
                 'mime_type' => $file->mimeType,
                 'size' => $file->size
@@ -239,7 +239,7 @@ class GoogleDriveService
     {
         try {
             $this->service->files->delete($fileId);
-            
+
             return [
                 'success' => true,
                 'message' => 'File deleted successfully'
@@ -323,7 +323,7 @@ class GoogleDriveService
     {
         try {
             $token = $this->client->fetchAccessTokenWithAuthCode($code);
-            
+
             if (isset($token['error'])) {
                 throw new Exception($token['error_description']);
             }

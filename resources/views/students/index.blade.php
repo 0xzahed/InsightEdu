@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,63 +9,74 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
         .student-card {
             transition: all 0.3s ease;
         }
-        
+
         .student-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
         }
-        
+
         .stats-card {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             transition: all 0.3s ease;
         }
-        
+
         .stats-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
         }
-        
+
         .fade-in {
             animation: fadeIn 0.6s ease-out;
         }
-        
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
-        
+
         .student-row {
             transition: all 0.3s ease;
         }
-        
+
         .student-row:hover {
             background-color: #f8fafc;
             transform: translateX(4px);
         }
-        
+
         .filter-btn {
             transition: all 0.3s ease;
         }
-        
+
         .filter-btn.active {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
         }
-        
+
         .action-btn {
             transition: all 0.2s ease;
         }
-        
+
         .action-btn:hover {
             transform: scale(1.05);
         }
     </style>
 </head>
+
 <body class="bg-gray-50 min-h-screen">
     <!-- Navigation -->
     <nav class="bg-white shadow-lg border-b border-gray-200">
@@ -79,7 +91,7 @@
                         <p class="text-xs text-gray-500 -mt-1">Students Dashboard</p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center space-x-4">
                     <button onclick="exportAllStudents()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
                         <i class="fas fa-download mr-2"></i>Export All
@@ -102,9 +114,9 @@
         <!-- Header -->
         <div class="mb-8 fade-in">
             <div class="flex items-center mb-4">
-                <a href="{{ route('instructor.dashboard') }}" 
-                   class="p-2 rounded-lg text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 mr-4 transition-colors group"
-                   title="Back to Dashboard">
+                <a href="{{ route('instructor.dashboard') }}"
+                    class="p-2 rounded-lg text-gray-600 hover:text-indigo-600 hover:bg-indigo-50 mr-4 transition-colors group"
+                    title="Back to Dashboard">
                     <i class="fas fa-arrow-left text-xl group-hover:transform group-hover:-translate-x-1 transition-transform"></i>
                 </a>
                 <div>
@@ -126,7 +138,7 @@
                     <i class="fas fa-users text-3xl text-indigo-200"></i>
                 </div>
             </div>
-            
+
             <div class="bg-green-500 text-white rounded-xl p-6 shadow-lg hover:bg-green-600 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
@@ -137,7 +149,7 @@
                     <i class="fas fa-user-check text-3xl text-green-200"></i>
                 </div>
             </div>
-            
+
             <div class="bg-yellow-500 text-white rounded-xl p-6 shadow-lg hover:bg-yellow-600 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
@@ -148,7 +160,7 @@
                     <i class="fas fa-chart-line text-3xl text-yellow-200"></i>
                 </div>
             </div>
-            
+
             <div class="bg-red-500 text-white rounded-xl p-6 shadow-lg hover:bg-red-600 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
@@ -181,21 +193,21 @@
                         Graduated
                     </button>
                 </div>
-                
+
                 <div class="flex gap-4">
                     <div class="relative">
                         <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" placeholder="Search students..." 
-                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors w-64">
+                        <input type="text" placeholder="Search students..."
+                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors w-64">
                     </div>
                     <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
                         <option value="">All Courses</option>
                         @if(isset($instructorCourses) && $instructorCourses->count() > 0)
-                            @foreach($instructorCourses as $course)
-                            <option value="{{ $course->id }}">{{ $course->title }}</option>
-                            @endforeach
+                        @foreach($instructorCourses as $course)
+                        <option value="{{ $course->id }}">{{ $course->title }}</option>
+                        @endforeach
                         @else
-                            <option disabled>No courses available</option>
+                        <option disabled>No courses available</option>
                         @endif
                     </select>
                     <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
@@ -206,14 +218,14 @@
                     </select>
                 </div>
             </div>
-            
+
             <!-- Bulk Actions -->
             <div class="flex items-center gap-4">
                 <label class="flex items-center">
                     <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="mr-2">
                     <span class="text-sm text-gray-700">Select All</span>
                 </label>
-                <div class="flex gap-2" id="bulkActions" style="display: none;">
+                <div class="gap-2 hidden" id="bulkActions">
                     <button onclick="bulkMessage()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 transition-colors">
                         <i class="fas fa-envelope mr-1"></i>Message Selected
                     </button>
@@ -233,7 +245,7 @@
                 <h3 class="text-xl font-bold text-gray-800">Student List</h3>
                 <p class="text-gray-600 text-sm">Showing {{ $students->count() }} of {{ $totalStudents ?? $students->count() }} students</p>
             </div>
-            
+
             <div class="overflow-x-auto">
                 <table class="w-full">
                     <thead class="bg-gray-50">
@@ -275,31 +287,31 @@
                                 <div class="text-sm text-gray-900">{{ $student->courses_count ?? $student->courses->count() }} courses</div>
                                 <div class="text-xs text-gray-500">
                                     @if($student->courses && $student->courses->count() > 0)
-                                        {{ $student->courses->take(3)->pluck('title')->map(function($title) { return Str::limit($title, 15); })->implode(', ') }}
-                                        @if($student->courses->count() > 3)
-                                            ...
-                                        @endif
+                                    {{ $student->courses->take(3)->pluck('title')->map(function($title) { return Str::limit($title, 15); })->implode(', ') }}
+                                    @if($student->courses->count() > 3)
+                                    ...
+                                    @endif
                                     @else
-                                        No courses
+                                    No courses
                                     @endif
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @php
-                                    $gpa = rand(250, 400) / 100; // Simulated GPA
-                                    $gpaColor = $gpa >= 3.5 ? 'green' : ($gpa >= 3.0 ? 'yellow' : 'red');
+                                $gpa = rand(250, 400) / 100; // Simulated GPA
+                                $gpaColor = $gpa >= 3.5 ? 'green' : ($gpa >= 3.0 ? 'yellow' : 'red');
                                 @endphp
                                 <span class="text-sm font-medium text-{{ $gpaColor }}-600">{{ number_format($gpa, 2) }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @php
-                                    $statuses = [
-                                        ['label' => 'Active', 'color' => 'green'],
-                                        ['label' => 'Honor Roll', 'color' => 'blue'],
-                                        ['label' => 'At Risk', 'color' => 'red'],
-                                        ['label' => 'Inactive', 'color' => 'gray']
-                                    ];
-                                    $status = $statuses[($student->id % 4)];
+                                $statuses = [
+                                ['label' => 'Active', 'color' => 'green'],
+                                ['label' => 'Honor Roll', 'color' => 'blue'],
+                                ['label' => 'At Risk', 'color' => 'red'],
+                                ['label' => 'Inactive', 'color' => 'gray']
+                                ];
+                                $status = $statuses[($student->id % 4)];
                                 @endphp
                                 <span class="bg-{{ $status['color'] }}-100 text-{{ $status['color'] }}-800 px-2 py-1 rounded-full text-xs font-medium">
                                     {{ $status['label'] }}
@@ -336,7 +348,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             <!-- Pagination -->
             <div class="px-6 py-4 border-t border-gray-200">
                 <div class="flex items-center justify-between">
@@ -366,19 +378,19 @@
                 btn.classList.remove('active');
                 btn.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
             });
-            
+
             event.target.classList.add('active');
             event.target.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
-            
+
             // In a real implementation, this would make an AJAX call to filter students
             console.log(`Filtering students by: ${filter}`);
-            
+
             // For now, show visual feedback
             const statusElement = document.createElement('div');
             statusElement.className = 'fixed top-4 right-4 bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
             statusElement.textContent = `Filtering by: ${filter.charAt(0).toUpperCase() + filter.slice(1).replace('-', ' ')}`;
             document.body.appendChild(statusElement);
-            
+
             setTimeout(() => {
                 statusElement.remove();
             }, 2000);
@@ -390,17 +402,23 @@
             const selectAllHeader = document.getElementById('selectAllHeader');
             const checkboxes = document.querySelectorAll('.student-checkbox');
             const bulkActions = document.getElementById('bulkActions');
-            
+
             // Sync both checkboxes
             const isChecked = selectAll.checked || selectAllHeader.checked;
             selectAll.checked = isChecked;
             selectAllHeader.checked = isChecked;
-            
+
             checkboxes.forEach(checkbox => {
                 checkbox.checked = isChecked;
             });
-            
-            bulkActions.style.display = isChecked ? 'flex' : 'none';
+
+            if (isChecked) {
+                bulkActions.classList.remove('hidden');
+                bulkActions.classList.add('flex');
+            } else {
+                bulkActions.classList.remove('flex');
+                bulkActions.classList.add('hidden');
+            }
         }
 
         // Individual student actions
@@ -507,24 +525,28 @@
         document.querySelector('input[placeholder="Search students..."]').addEventListener('input', function(e) {
             const searchTerm = e.target.value.toLowerCase();
             const studentRows = document.querySelectorAll('.student-row');
-            
+
             studentRows.forEach(row => {
                 const studentName = row.querySelector('.text-sm.font-medium')?.textContent.toLowerCase() || '';
                 const studentEmail = row.querySelector('.text-sm.text-gray-500')?.textContent.toLowerCase() || '';
                 const studentId = row.querySelector('td:nth-child(3)')?.textContent.toLowerCase() || '';
-                
+
                 if (studentName.includes(searchTerm) || studentEmail.includes(searchTerm) || studentId.includes(searchTerm)) {
                     row.style.display = '';
                 } else {
                     row.style.display = 'none';
                 }
             });
-            
+
             // Update visible count
             const visibleRows = document.querySelectorAll('.student-row[style=""], .student-row:not([style])').length;
             const countElement = document.querySelector('.text-gray-600.text-sm');
             if (countElement) {
-                const totalStudents = {{ $totalStudents ?? 0 }};
+                const totalStudents = {
+                    {
+                        $totalStudents ?? 0
+                    }
+                };
                 countElement.textContent = `Showing ${visibleRows} of ${totalStudents} students${searchTerm ? ' (filtered)' : ''}`;
             }
         });
@@ -533,8 +555,16 @@
         document.querySelectorAll('.student-checkbox').forEach(checkbox => {
             checkbox.addEventListener('change', function() {
                 const anyChecked = document.querySelectorAll('.student-checkbox:checked').length > 0;
-                document.getElementById('bulkActions').style.display = anyChecked ? 'flex' : 'none';
-                
+                const bulkActions = document.getElementById('bulkActions');
+
+                if (anyChecked) {
+                    bulkActions.classList.remove('hidden');
+                    bulkActions.classList.add('flex');
+                } else {
+                    bulkActions.classList.remove('flex');
+                    bulkActions.classList.add('hidden');
+                }
+
                 // Update select all checkboxes
                 const allCheckboxes = document.querySelectorAll('.student-checkbox');
                 const checkedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
@@ -547,13 +577,13 @@
         // Course filter change handler
         document.querySelector('select').addEventListener('change', function(e) {
             const courseId = e.target.value;
-            
+
             // Show loading state
             const statusElement = document.createElement('div');
             statusElement.className = 'fixed top-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
             statusElement.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Filtering by course...';
             document.body.appendChild(statusElement);
-            
+
             // In a real implementation, this would make an AJAX call to filter by course
             setTimeout(() => {
                 statusElement.remove();
@@ -561,7 +591,7 @@
                 notification.className = 'fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
                 notification.textContent = courseId ? 'Filtered by selected course' : 'Showing all courses';
                 document.body.appendChild(notification);
-                
+
                 setTimeout(() => {
                     notification.remove();
                 }, 2000);
@@ -571,7 +601,7 @@
         // Add real-time stats updates (simulated)
         function updateStats() {
             const statsCards = document.querySelectorAll('.stats-card, .bg-green-500, .bg-yellow-500, .bg-red-500');
-            
+
             statsCards.forEach(card => {
                 card.style.transform = 'scale(1.02)';
                 setTimeout(() => {
@@ -584,4 +614,5 @@
         setInterval(updateStats, 30000); // Update every 30 seconds
     </script>
 </body>
+
 </html>

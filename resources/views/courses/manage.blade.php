@@ -407,7 +407,7 @@
     </div>
 
     <!-- Create Course Modal -->
-    <div id="createCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4 modal">
+    <div id="createCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal">
         <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
@@ -515,7 +515,7 @@
     </div>
 
     <!-- Course Management Modal -->
-    <div id="manageCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4 modal">
+    <div id="manageCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal">
         <div class="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto">
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
@@ -672,7 +672,7 @@
     </div>
 
     <!-- Edit Course Modal -->
-    <div id="editCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4 modal">
+    <div id="editCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal">
         <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div class="p-6 border-b border-gray-200">
                 <div class="flex justify-between items-center">
@@ -783,7 +783,7 @@
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <div id="deleteCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4 modal">
+    <div id="deleteCourseModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4 modal">
         <div class="bg-white rounded-xl max-w-md w-full">
             <div class="p-6">
                 <div class="flex items-center mb-4">
@@ -816,19 +816,29 @@
         </div>
     </div>
 
+    <!-- Course Data for JavaScript -->
+    <script>
+        // Blade directive - VS Code may show warnings but this works correctly
+        window.coursesData = @json($courses);
+    </script>
+
     <script>
         // Modal functions
         function showCreateCourse() {
-            document.getElementById('createCourseModal').classList.remove('hidden');
+            const modal = document.getElementById('createCourseModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeCreateModal() {
-            document.getElementById('createCourseModal').classList.add('hidden');
+            const modal = document.getElementById('createCourseModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function manageCourse(courseId) {
             // Navigate to the instructor course details page
-            window.location.href = `/courses/${courseId}/manage`;
+            window.location.href = `/courses/${courseId}/details`;
         }
 
         function closeManageModal() {
@@ -856,7 +866,9 @@
                     document.getElementById('editCourseForm').action = `/courses/${courseId}`;
 
                     // Show modal
-                    document.getElementById('editCourseModal').classList.remove('hidden');
+                    const modal = document.getElementById('editCourseModal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
                 })
                 .catch(error => {
                     console.error('Error loading course data:', error);
@@ -865,17 +877,23 @@
         }
 
         function closeEditModal() {
-            document.getElementById('editCourseModal').classList.add('hidden');
+            const modal = document.getElementById('editCourseModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function deleteCourse(courseId, courseTitle) {
             document.getElementById('deleteCourseTitle').textContent = courseTitle;
             document.getElementById('deleteCourseForm').action = `/courses/${courseId}`;
-            document.getElementById('deleteCourseModal').classList.remove('hidden');
+            const modal = document.getElementById('deleteCourseModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeDeleteModal() {
-            document.getElementById('deleteCourseModal').classList.add('hidden');
+            const modal = document.getElementById('deleteCourseModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function viewStudents(courseId) {
@@ -886,8 +904,8 @@
 
         // Load students for a course
         function loadStudents(courseId) {
-            // Find course data
-            const courses = @json($courses);
+            // Find course data from window global variable
+            const courses = window.coursesData || [];
             const course = courses.find(c => c.id == courseId);
 
             if (!course) return;

@@ -109,12 +109,12 @@
                         <div class="flex flex-wrap items-center text-sm text-gray-500 space-x-6">
                             <span class="flex items-center">
                                 <i class="fas fa-book mr-1"></i>
-                                {{ $assignment->course->name }}
+                                {{ $assignment->course->title }}
                             </span>
                             @if(auth()->user()->role === 'student')
                             <span class="flex items-center">
                                 <i class="fas fa-user mr-1"></i>
-                                {{ $assignment->instructor->name }}
+                                {{ $assignment->course->instructor->first_name }} {{ $assignment->course->instructor->last_name }}
                             </span>
                             @endif
                             <span class="flex items-center">
@@ -215,15 +215,15 @@
                     @if(is_array($assignment->rubric_criteria))
                     <div class="space-y-4">
                         @foreach($assignment->rubric_criteria as $criteria)
-                            <div class="border border-gray-200 rounded-lg p-4">
-                                <div class="flex justify-between items-center mb-2">
-                                    <h3 class="font-medium text-gray-900">{{ $criteria['name'] ?? 'Criteria' }}</h3>
-                                    <span class="text-sm text-gray-600">{{ $criteria['points'] ?? 0 }} points</span>
-                                </div>
-                                @if(isset($criteria['description']))
-                                <p class="text-gray-700 text-sm">{{ $criteria['description'] }}</p>
-                                @endif
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium text-gray-900">{{ $criteria['name'] ?? 'Criteria' }}</h3>
+                                <span class="text-sm text-gray-600">{{ $criteria['points'] ?? 0 }} points</span>
                             </div>
+                            @if(isset($criteria['description']))
+                            <p class="text-gray-700 text-sm">{{ $criteria['description'] }}</p>
+                            @endif
+                        </div>
                         @endforeach
                     </div>
                     @else
@@ -241,7 +241,7 @@
                         <i class="fas fa-upload text-blue-600 mr-3"></i>
                         Submit Assignment
                     </h2>
-                    
+
                     @if($assignment->due_date && $assignment->due_date->isPast())
                     <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
                         <i class="fas fa-exclamation-triangle mr-2"></i>
@@ -309,7 +309,7 @@
                             <span class="text-gray-900">{{ $assignment->assign_date->format('M j, Y') }}</span>
                         </div>
                         @endif
-                        
+
                         @if($assignment->due_date)
                         <div class="flex justify-between">
                             <span class="text-gray-600">Due:</span>
@@ -341,7 +341,7 @@
                     <div class="space-y-3">
                         <div>
                             <span class="text-gray-600">Course:</span>
-                            <p class="text-gray-900 font-medium">{{ $assignment->course->name }}</p>
+                            <p class="text-gray-900 font-medium">{{ $assignment->course->title }}</p>
                         </div>
                         @if($assignment->course->code)
                         <div>
@@ -352,7 +352,7 @@
                         @if(auth()->user()->role === 'student')
                         <div>
                             <span class="text-gray-600">Instructor:</span>
-                            <p class="text-gray-900">{{ $assignment->instructor->name }}</p>
+                            <p class="text-gray-900">{{ $assignment->course->instructor->first_name }} {{ $assignment->course->instructor->last_name }}</p>
                         </div>
                         @endif
                     </div>
@@ -380,12 +380,12 @@
                             Close Assignment
                         </button>
                         @endif
-                        
+
                         <button onclick="duplicateAssignment({{ $assignment->id }})" class="w-full flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                             <i class="fas fa-copy mr-2"></i>
                             Duplicate
                         </button>
-                        
+
                         <button onclick="deleteAssignment({{ $assignment->id }})" class="w-full flex items-center justify-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
                             <i class="fas fa-trash mr-2"></i>
                             Delete
@@ -400,109 +400,110 @@
 
 @if(auth()->user()->role === 'instructor')
 <script>
-function publishAssignment(assignmentId) {
-    if (confirm('Are you sure you want to publish this assignment? Students will be able to see it.')) {
-        fetch(`/assignments/${assignmentId}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                status: 'published'
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert('Error publishing assignment: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Error publishing assignment');
-        });
+    function publishAssignment(assignmentId) {
+        if (confirm('Are you sure you want to publish this assignment? Students will be able to see it.')) {
+            fetch(`/assignments/${assignmentId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({
+                        status: 'published'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error publishing assignment: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error publishing assignment');
+                });
+        }
     }
-}
 
-function closeAssignment(assignmentId) {
-    if (confirm('Are you sure you want to close this assignment? Students will no longer be able to submit.')) {
-        fetch(`/assignments/${assignmentId}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            },
-            body: JSON.stringify({
-                status: 'closed'
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert('Error closing assignment: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Error closing assignment');
-        });
+    function closeAssignment(assignmentId) {
+        if (confirm('Are you sure you want to close this assignment? Students will no longer be able to submit.')) {
+            fetch(`/assignments/${assignmentId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({
+                        status: 'closed'
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error closing assignment: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error closing assignment');
+                });
+        }
     }
-}
 
-function duplicateAssignment(assignmentId) {
-    if (confirm('Are you sure you want to duplicate this assignment?')) {
-        fetch(`/assignments/${assignmentId}/duplicate`, {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                if (data.redirect) {
-                    window.location.href = data.redirect;
-                } else {
-                    location.reload();
-                }
-            } else {
-                alert('Error duplicating assignment: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Error duplicating assignment');
-        });
+    function duplicateAssignment(assignmentId) {
+        if (confirm('Are you sure you want to duplicate this assignment?')) {
+            fetch(`/assignments/${assignmentId}/duplicate`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.redirect) {
+                            window.location.href = data.redirect;
+                        } else {
+                            location.reload();
+                        }
+                    } else {
+                        alert('Error duplicating assignment: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error duplicating assignment');
+                });
+        }
     }
-}
 
-function deleteAssignment(assignmentId) {
-    if (confirm('Are you sure you want to delete this assignment? This action cannot be undone.')) {
-        fetch(`/assignments/${assignmentId}`, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                window.location.href = '{{ route('assignments.index') }}';
-            } else {
-                alert('Error deleting assignment: ' + data.message);
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            alert('Error deleting assignment');
-        });
+    function deleteAssignment(assignmentId) {
+        if (confirm('Are you sure you want to delete this assignment? This action cannot be undone.')) {
+            fetch(`/assignments/${assignmentId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = '{{ route('
+                        assignments.index ') }}';
+                    } else {
+                        alert('Error deleting assignment: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error deleting assignment');
+                });
+        }
     }
-}
 </script>
 @endif
 @endsection

@@ -7,14 +7,32 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
 use App\Models\User;
 use App\Models\EmailVerification;
 use App\Mail\OTPVerification;
+use App\Mail\PasswordResetMail;
 
 class AuthController extends Controller
 {
+    /**
+     * Login form show করার method
+     * Route middleware এর মাধ্যমে logged in user রা এখানে আসতে পারবে না
+     */
     public function showLoginForm()
     {
+        // যদি user already logged in থাকে, তাহলে appropriate dashboard এ redirect করি
+        if (Auth::check()) {
+            $authenticatedUser = Auth::user();
+            if ($authenticatedUser->role === 'student') {
+                return redirect()->route('student.dashboard');
+            } elseif ($authenticatedUser->role === 'instructor') {
+                return redirect()->route('instructor.dashboard');
+            }
+        }
+
         return view('auth.login');
     }
 
@@ -56,8 +74,23 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * Registration form show করার method
+     * Route middleware (guest) এর কারণে logged in user রা এখানে access করতে পারবে না
+     * তবুও additional check রাখা হয়েছে security এর জন্য
+     */
     public function showRegistrationForm()
     {
+        // যদি user already logged in থাকে, তাহলে appropriate dashboard এ redirect করি
+        if (Auth::check()) {
+            $authenticatedUser = Auth::user();
+            if ($authenticatedUser->role === 'student') {
+                return redirect()->route('student.dashboard');
+            } elseif ($authenticatedUser->role === 'instructor') {
+                return redirect()->route('instructor.dashboard');
+            }
+        }
+
         return view('auth.registration');
     }
 
@@ -249,5 +282,100 @@ class AuthController extends Controller
             Log::error('Failed to send OTP email: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    /**
+     * Show Forgot Password Form
+     */
+    public function showForgotPasswordForm()
+    {
+        return view('auth.forgot-password');
+    }
+
+    /**
+     * Send Password Reset Link
+     */
+    public function sendPasswordResetLink(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email'
+        ]);
+
+        // Delete any existing tokens for this email
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        // Generate a new token
+        $token = Str::random(64);
+
+        // Store the token in database
+        DB::table('password_reset_tokens')->insert([
+            'email' => $request->email,
+            'token' => $token,
+            'created_at' => Carbon::now()
+        ]);
+
+        // Send email with reset link
+        try {
+            Mail::to($request->email)->send(new PasswordResetMail($token, $request->email));
+
+            return back()->with('success', 'Password reset link has been sent to your email address.');
+        } catch (\Exception $e) {
+            Log::error('Failed to send password reset email: ' . $e->getMessage());
+            return back()->with('error', 'Failed to send password reset email. Please try again.');
+        }
+    }
+
+    /**
+     * Show Reset Password Form
+     */
+    public function showResetPasswordForm($token, Request $request)
+    {
+        $email = $request->email;
+
+        // Verify token exists and is not expired (60 minutes)
+        $passwordReset = DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->where('token', $token)
+            ->where('created_at', '>', Carbon::now()->subHours(1))
+            ->first();
+
+        if (!$passwordReset) {
+            return redirect()->route('login')->with('error', 'Invalid or expired password reset token.');
+        }
+
+        return view('auth.reset-password', ['token' => $token, 'email' => $email]);
+    }
+
+    /**
+     * Reset Password
+     */
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email|exists:users,email',
+            'token' => 'required',
+            'password' => 'required|min:8|confirmed',
+        ]);
+
+        // Verify token exists and is not expired
+        $passwordReset = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->where('token', $request->token)
+            ->where('created_at', '>', Carbon::now()->subHours(1))
+            ->first();
+
+        if (!$passwordReset) {
+            return back()->with('error', 'Invalid or expired password reset token.');
+        }
+
+        // Update user password
+        $user = User::where('email', $request->email)->first();
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        // Delete the used token
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        return redirect()->route('login')->with('success', 'Password has been reset successfully. You can now login with your new password.');
     }
 }

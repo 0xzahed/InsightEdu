@@ -91,13 +91,13 @@
 <body>
     <div class="container">
         <div class="header">
-            <div class="logo">🎓 Course Management System</div>
+            <div class="logo">🎓 InsightEdu</div>
             <p>DIU - Email Verification</p>
         </div>
 
-        <h2>Welcome to Course Management System!</h2>
+        <h2>Welcome to InsightEdu!</h2>
 
-        <p>Thank you for registering with our Course Management System. To complete your registration, please use the verification code below:</p>
+        <p>Thank you for registering with InsightEdu - Course Management System. To complete your registration, please use the verification code below:</p>
 
         <div class="otp-code">
             {{ $otp }}
@@ -120,12 +120,12 @@
         <p>If you're having trouble with verification, please contact our support team.</p>
 
         <div class="footer">
-            <p><strong>Daffodil International University</strong></p>
+            <p><strong>InsightEdu - Daffodil International University</strong></p>
             <p>Course Management System</p>
             <p>This is an automated email. Please do not reply to this message.</p>
             <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
             <p style="font-size: 12px; color: #9ca3af;">
-                © {{ date('Y') }} Daffodil International University. All rights reserved.
+                © {{ date('Y') }} InsightEdu - Daffodil International University. All rights reserved.
             </p>
         </div>
     </div>

@@ -1,7 +1,6 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,68 +9,87 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
         .assignment-card {
             transition: all 0.3s ease;
             border-left: 4px solid transparent;
         }
-        
+
         .assignment-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
             border-left-color: #667eea;
         }
-        
-        .status-active { border-left-color: #10b981; }
-        .status-draft { border-left-color: #f59e0b; }
-        .status-closed { border-left-color: #ef4444; }
-        
+
+        .status-active {
+            border-left-color: #10b981;
+        }
+
+        .status-draft {
+            border-left-color: #f59e0b;
+        }
+
+        .status-closed {
+            border-left-color: #ef4444;
+        }
+
         .filter-btn {
             transition: all 0.3s ease;
         }
-        
+
         .filter-btn.active {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
         }
-        
+
         .stats-card {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             transition: all 0.3s ease;
         }
-        
+
         .stats-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
         }
-        
+
         .fade-in {
             animation: fadeIn 0.6s ease-out;
         }
-        
+
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
-        
+
         .action-btn {
             transition: all 0.2s ease;
         }
-        
+
         .action-btn:hover {
             transform: scale(1.05);
         }
     </style>
 </head>
+
 <body class="bg-gray-50 min-h-screen">
     <!-- Navigation -->
     <nav class="bg-white shadow-lg border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center">
-                    <a href="{{ Auth::user()->role === 'instructor' ? route('instructor.dashboard') : route('student.dashboard') }}" 
-                       class="text-gray-600 hover:text-indigo-600 mr-4 transition-colors">
+                    <a href="{{ Auth::user()->role === 'instructor' ? route('instructor.dashboard') : route('student.dashboard') }}"
+                        class="text-gray-600 hover:text-indigo-600 mr-4 transition-colors">
                         <i class="fas fa-arrow-left text-lg"></i>
                     </a>
                     <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 rounded-xl flex items-center justify-center">
@@ -81,14 +99,14 @@
                         <span class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">InsightEdu</span>
                         <p class="text-xs text-gray-500 -mt-1">
                             @if(auth()->user()->role === 'instructor')
-                                Instructor Dashboard
+                            Instructor Dashboard
                             @else
-                                Student Dashboard
+                            Student Dashboard
                             @endif
                         </p>
                     </div>
                 </div>
-                
+
                 <div class="flex items-center space-x-4">
                     @if(auth()->user()->role === 'instructor')
                     <a href="{{ route('assignments.create') }}" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-2 rounded-lg font-medium hover:from-indigo-700 hover:to-purple-700 transition-all inline-block">
@@ -124,7 +142,7 @@
                     <i class="fas fa-tasks text-3xl text-indigo-200"></i>
                 </div>
             </div>
-            
+
             <div class="bg-green-500 text-white rounded-xl p-6 shadow-lg hover:bg-green-600 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
@@ -134,7 +152,7 @@
                     <i class="fas fa-play-circle text-3xl text-green-200"></i>
                 </div>
             </div>
-            
+
             @if(auth()->user()->role === 'instructor')
             <div class="bg-yellow-500 text-white rounded-xl p-6 shadow-lg hover:bg-yellow-600 transition-colors">
                 <div class="flex items-center justify-between">
@@ -156,7 +174,7 @@
                 </div>
             </div>
             @endif
-            
+
             <div class="bg-red-500 text-white rounded-xl p-6 shadow-lg hover:bg-red-600 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
@@ -187,12 +205,12 @@
                         Closed
                     </button>
                 </div>
-                
+
                 <div class="flex gap-4">
                     <div class="relative">
                         <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-                        <input type="text" placeholder="Search assignments..." 
-                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
+                        <input type="text" placeholder="Search assignments..."
+                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
                     </div>
                     <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
                         <option>All Courses</option>
@@ -208,123 +226,123 @@
         <!-- Assignments List -->
         <div class="space-y-6" id="assignmentsList">
             @forelse($assignments as $assignment)
-                <div class="assignment-card status-{{ $assignment->status == 'published' ? 'active' : ($assignment->status == 'draft' ? 'draft' : 'closed') }} bg-white rounded-xl p-6 shadow-lg border border-gray-100 fade-in">
-                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-3 mb-3">
-                                <h3 class="text-xl font-bold text-gray-800">{{ $assignment->title }}</h3>
-                                @if($assignment->status == 'published')
-                                    <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">Active</span>
-                                @elseif($assignment->status == 'draft')
-                                    <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">Draft</span>
-                                @else
-                                    <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">Closed</span>
-                                @endif
-                            </div>
-                            
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                                <div class="flex items-center text-gray-600">
-                                    <i class="fas fa-book mr-2 text-indigo-500"></i>
-                                    <span class="text-sm">{{ $assignment->course->title }}</span>
-                                </div>
-                                <div class="flex items-center text-gray-600">
-                                    <i class="fas fa-calendar mr-2 text-indigo-500"></i>
-                                    <span class="text-sm">Due: {{ $assignment->due_date ? $assignment->due_date->format('M d, Y') : 'No due date' }}</span>
-                                </div>
-                                <div class="flex items-center text-gray-600">
-                                    <i class="fas fa-users mr-2 text-indigo-500"></i>
-                                    <span class="text-sm">{{ $assignment->course->students()->count() }} students</span>
-                                </div>
-                                <div class="flex items-center text-gray-600">
-                                    <i class="fas fa-star mr-2 text-indigo-500"></i>
-                                    <span class="text-sm">{{ $assignment->total_points ?? 'No points' }} points</span>
-                                </div>
-                            </div>
-                            
-                            <p class="text-gray-700 mb-4">{{ Str::limit($assignment->description, 150) }}</p>
-                            
-                            @if(auth()->user()->role === 'instructor')
-                                @php
-                                    $submissions = $assignment->submissions ?? collect();
-                                    $submittedCount = $submissions->count();
-                                    $gradedCount = $submissions->where('grade', '!=', null)->count();
-                                    $pendingCount = $assignment->course->students()->count() - $submittedCount;
-                                @endphp
-                                <div class="flex items-center gap-6 text-sm">
-                                    <div class="flex items-center text-green-600">
-                                        <i class="fas fa-check-circle mr-2"></i>
-                                        <span>{{ $submittedCount }} submitted</span>
-                                    </div>
-                                    <div class="flex items-center text-yellow-600">
-                                        <i class="fas fa-clock mr-2"></i>
-                                        <span>{{ $pendingCount }} pending</span>
-                                    </div>
-                                    <div class="flex items-center text-blue-600">
-                                        <i class="fas fa-eye mr-2"></i>
-                                        <span>{{ $gradedCount }} graded</span>
-                                    </div>
-                                </div>
+            <div class="assignment-card status-{{ $assignment->status == 'published' ? 'active' : ($assignment->status == 'draft' ? 'draft' : 'closed') }} bg-white rounded-xl p-6 shadow-lg border border-gray-100 fade-in">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-3">
+                            <h3 class="text-xl font-bold text-gray-800">{{ $assignment->title }}</h3>
+                            @if($assignment->status == 'published')
+                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">Active</span>
+                            @elseif($assignment->status == 'draft')
+                            <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-medium">Draft</span>
                             @else
-                                <div class="flex items-center gap-6 text-sm">
-                                    <div class="flex items-center text-gray-600">
-                                        <i class="fas fa-user mr-2"></i>
-                                        <span>Instructor: {{ $assignment->instructor->name ?? 'Unknown' }}</span>
-                                    </div>
-                                    @if($assignment->due_date && $assignment->due_date->isPast())
-                                        <div class="flex items-center text-red-600">
-                                            <i class="fas fa-exclamation-triangle mr-2"></i>
-                                            <span>Overdue</span>
-                                        </div>
-                                    @endif
-                                </div>
+                            <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">Closed</span>
                             @endif
                         </div>
-                        
-                        <div class="flex flex-col gap-2 lg:ml-6">
-                            @if(auth()->user()->role === 'instructor')
-                                @if($assignment->status == 'draft')
-                                    <a href="{{ route('assignments.edit', $assignment) }}" class="action-btn bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors text-center">
-                                        <i class="fas fa-edit mr-2"></i>Continue Editing
-                                    </a>
-                                    <button onclick="publishAssignment('{{ $assignment->id }}')" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
-                                        <i class="fas fa-paper-plane mr-2"></i>Publish
-                                    </button>
-                                @else
-                                    <button onclick="viewAssignment('{{ $assignment->id }}')" class="action-btn bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
-                                        <i class="fas fa-eye mr-2"></i>View Details
-                                    </button>
-                                    <button onclick="viewSubmissions('{{ $assignment->id }}')" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
-                                        <i class="fas fa-list mr-2"></i>Submissions ({{ $assignment->submissions->count() ?? 0 }})
-                                    </button>
-                                    <a href="{{ route('assignments.edit', $assignment) }}" class="action-btn bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors text-center">
-                                        <i class="fas fa-edit mr-2"></i>Edit
-                                    </a>
-                                @endif
-                            @else
-                                <button onclick="viewAssignment('{{ $assignment->id }}')" class="action-btn bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
-                                    <i class="fas fa-eye mr-2"></i>View Details
-                                </button>
-                                @if($assignment->status == 'published' && (!$assignment->due_date || $assignment->due_date->isFuture()))
-                                    <a href="{{ route('assignments.submit', $assignment) }}" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors text-center">
-                                        <i class="fas fa-upload mr-2"></i>Submit
-                                    </a>
-                                @endif
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-book mr-2 text-indigo-500"></i>
+                                <span class="text-sm">{{ $assignment->course->title }}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-calendar mr-2 text-indigo-500"></i>
+                                <span class="text-sm">Due: {{ $assignment->due_date ? $assignment->due_date->format('M d, Y') : 'No due date' }}</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-users mr-2 text-indigo-500"></i>
+                                <span class="text-sm">{{ $assignment->course->students()->count() }} students</span>
+                            </div>
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-star mr-2 text-indigo-500"></i>
+                                <span class="text-sm">{{ $assignment->total_points ?? 'No points' }} points</span>
+                            </div>
+                        </div>
+
+                        <p class="text-gray-700 mb-4">{{ Str::limit($assignment->description, 150) }}</p>
+
+                        @if(auth()->user()->role === 'instructor')
+                        @php
+                        $submissions = $assignment->submissions ?? collect();
+                        $submittedCount = $submissions->count();
+                        $gradedCount = $submissions->where('grade', '!=', null)->count();
+                        $pendingCount = $assignment->course->students()->count() - $submittedCount;
+                        @endphp
+                        <div class="flex items-center gap-6 text-sm">
+                            <div class="flex items-center text-green-600">
+                                <i class="fas fa-check-circle mr-2"></i>
+                                <span>{{ $submittedCount }} submitted</span>
+                            </div>
+                            <div class="flex items-center text-yellow-600">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span>{{ $pendingCount }} pending</span>
+                            </div>
+                            <div class="flex items-center text-blue-600">
+                                <i class="fas fa-eye mr-2"></i>
+                                <span>{{ $gradedCount }} graded</span>
+                            </div>
+                        </div>
+                        @else
+                        <div class="flex items-center gap-6 text-sm">
+                            <div class="flex items-center text-gray-600">
+                                <i class="fas fa-user mr-2"></i>
+                                <span>Instructor: {{ $assignment->course->instructor->first_name ?? 'Unknown' }} {{ $assignment->course->instructor->last_name ?? '' }}</span>
+                            </div>
+                            @if($assignment->due_date && $assignment->due_date->isPast())
+                            <div class="flex items-center text-red-600">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                <span>Overdue</span>
+                            </div>
                             @endif
                         </div>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col gap-2 lg:ml-6">
+                        @if(auth()->user()->role === 'instructor')
+                        @if($assignment->status == 'draft')
+                        <a href="{{ route('assignments.edit', $assignment) }}" class="action-btn bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors text-center">
+                            <i class="fas fa-edit mr-2"></i>Continue Editing
+                        </a>
+                        <button onclick="publishAssignment('{{ $assignment->id }}')" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
+                            <i class="fas fa-paper-plane mr-2"></i>Publish
+                        </button>
+                        @else
+                        <button onclick="viewAssignment('{{ $assignment->id }}')" class="action-btn bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                            <i class="fas fa-eye mr-2"></i>View Details
+                        </button>
+                        <button onclick="viewSubmissions('{{ $assignment->id }}')" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
+                            <i class="fas fa-list mr-2"></i>Submissions ({{ $assignment->submissions->count() ?? 0 }})
+                        </button>
+                        <a href="{{ route('assignments.edit', $assignment) }}" class="action-btn bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors text-center">
+                            <i class="fas fa-edit mr-2"></i>Edit
+                        </a>
+                        @endif
+                        @else
+                        <button onclick="viewAssignment('{{ $assignment->id }}')" class="action-btn bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                            <i class="fas fa-eye mr-2"></i>View Details
+                        </button>
+                        @if($assignment->status == 'published' && (!$assignment->due_date || $assignment->due_date->isFuture()))
+                        <a href="{{ route('assignments.submit', $assignment) }}" class="action-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors text-center">
+                            <i class="fas fa-upload mr-2"></i>Submit
+                        </a>
+                        @endif
+                        @endif
                     </div>
                 </div>
+            </div>
             @empty
-                <div class="text-center py-12">
-                    <i class="fas fa-clipboard-list text-6xl text-gray-300 mb-4"></i>
-                    <h3 class="text-xl font-bold text-gray-500 mb-2">No assignments found</h3>
-                    <p class="text-gray-400">
-                        @if(auth()->user()->role === 'instructor')
-                            Start by creating your first assignment.
-                        @else
-                            Check back later for new assignments from your instructors.
-                        @endif
-                    </p>
-                </div>
+            <div class="text-center py-12">
+                <i class="fas fa-clipboard-list text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-bold text-gray-500 mb-2">No assignments found</h3>
+                <p class="text-gray-400">
+                    @if(auth()->user()->role === 'instructor')
+                    Start by creating your first assignment.
+                    @else
+                    Check back later for new assignments from your instructors.
+                    @endif
+                </p>
+            </div>
             @endforelse
         </div>
 
@@ -344,11 +362,11 @@
                 btn.classList.remove('active');
                 btn.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
             });
-            
+
             // Add active class to clicked button
             event.target.classList.add('active');
             event.target.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
-            
+
             // Filter logic would go here
             alert(`Filtering assignments by: ${filter}`);
         }
@@ -438,4 +456,5 @@ Download will start automatically...`);
         }, 30000);
     </script>
 </body>
+
 </html>

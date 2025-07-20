@@ -21,15 +21,17 @@ class CourseController extends Controller
         }
 
         $user = Auth::user();
-        $courses = Course::where('instructor_id', $user->id)->with(['students' => function($query) {
+        $courses = Course::where('instructor_id', $user->id)->with(['students' => function ($query) {
             $query->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.user_id')
-                  ->withPivot('created_at');
+                ->withPivot('created_at');
         }])->get();
-        
+
         // Calculate stats
         $stats = [
             'activeCourses' => $courses->count(),
-            'totalStudents' => $courses->sum(function($course) { return $course->students()->count(); }),
+            'totalStudents' => $courses->sum(function ($course) {
+                return $course->students()->count();
+            }),
             'pendingGrades' => 0, // Can be calculated from pending assignments/exams
             'currentSemester' => 'Spring 2025'
         ];
@@ -62,7 +64,7 @@ class CourseController extends Controller
 
         $validated['instructor_id'] = Auth::user()->id;
         $validated['schedule'] = ($validated['days'] ?? '') . ' ' . ($validated['time'] ?? '');
-        
+
         Course::create($validated);
 
         return redirect()->route('courses.index')->with('success', 'Course created successfully!');
@@ -105,7 +107,7 @@ class CourseController extends Controller
         ]);
 
         $validated['schedule'] = ($validated['days'] ?? '') . ' ' . ($validated['time'] ?? '');
-        
+
         $course->update($validated);
 
         return redirect()->route('courses.index')->with('success', 'Course updated successfully!');
@@ -128,7 +130,7 @@ class CourseController extends Controller
 
         // Delete related assignments first
         $course->assignments()->delete();
-        
+
         // Delete the course
         $course->delete();
 
@@ -140,21 +142,22 @@ class CourseController extends Controller
      */
     public function enrollment()
     {
-        // Only allow students to access this page
-        if (Auth::user()->role !== 'student') {
-            return redirect()->route('instructor.dashboard');
-        }
-
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
+        if ($user->role === 'instructor') {
+            // For instructors, redirect to courses.index (manage page)
+            return redirect()->route('courses.index');
+        }
+
+        // For students, show enrollment page
         // Get all available courses
         $availableCourses = Course::with('instructor')->get();
-        
+
         // Get courses the student is already enrolled in
         $enrolledCourses = $user->courses()->get();
         $enrolledCourseIds = $enrolledCourses->pluck('id');
-        
+
         // Calculate stats
         $stats = [
             'enrolledCourses' => $enrolledCourses->count(),
@@ -196,7 +199,7 @@ class CourseController extends Controller
 
         // Enroll the student
         $user->courses()->attach($course->id);
-        
+
         // Update enrolled students count
         $course->increment('enrolled_students');
 
@@ -228,7 +231,7 @@ class CourseController extends Controller
 
         // Drop the student from the course
         $user->courses()->detach($course->id);
-        
+
         // Update enrolled students count
         $course->decrement('enrolled_students');
 
@@ -252,7 +255,7 @@ class CourseController extends Controller
 
         // Remove the student from the course
         $student->courses()->detach($course->id);
-        
+
         // Update enrolled students count
         $course->decrement('enrolled_students');
 
@@ -266,22 +269,26 @@ class CourseController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
-        // Only allow students to access this page
-        if ($user->role !== 'student') {
-            return redirect()->route('instructor.dashboard');
+
+        if ($user->role === 'instructor') {
+            // For instructors, check if they own this course
+            if ($user->id !== $course->instructor_id) {
+                return redirect()->route('courses.enrollment')->with('error', 'You can only view your own courses.');
+            }
+            // Redirect to course details for instructors
+            return redirect()->route('course.details', $course->id);
         }
 
-        // Check if student is enrolled in this course
+        // For students, check if they are enrolled in this course
         if (!$user->courses()->where('course_id', $course->id)->exists()) {
             return redirect()->route('courses.enrollment')->with('error', 'You are not enrolled in this course.');
         }
 
         // Load course with instructor relationship, enrolled students, and materials
-        $course->load(['instructor', 'students' => function($query) {
+        $course->load(['instructor', 'students' => function ($query) {
             $query->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.user_id')
-                  ->withPivot('created_at');
-        }, 'materials' => function($query) {
+                ->withPivot('created_at');
+        }, 'materials' => function ($query) {
             $query->orderBy('created_at', 'desc');
         }]);
 
@@ -326,8 +333,8 @@ class CourseController extends Controller
         ];
 
         return view('courses.details', compact(
-            'course', 
-            'assignments', 
+            'course',
+            'assignments',
             'progressPercentage',
             'materials',
             'discussions',
@@ -347,7 +354,7 @@ class CourseController extends Controller
     public function instructorCourseDetails(Course $course)
     {
         $user = Auth::user();
-        
+
         // Only allow instructors to access this page
         if ($user->role !== 'instructor') {
             return redirect()->route('student.dashboard');
@@ -359,10 +366,10 @@ class CourseController extends Controller
         }
 
         // Load course with instructor relationship, enrolled students, and materials
-        $course->load(['instructor', 'students' => function($query) {
+        $course->load(['instructor', 'students' => function ($query) {
             $query->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.user_id')
-                  ->withPivot('created_at');
-        }, 'materials' => function($query) {
+                ->withPivot('created_at');
+        }, 'materials' => function ($query) {
             $query->with('instructor')->orderBy('created_at', 'desc');
         }]);
 
@@ -410,8 +417,8 @@ class CourseController extends Controller
         ];
 
         return view('courses.instructor-details', compact(
-            'course', 
-            'assignments', 
+            'course',
+            'assignments',
             'completionRate',
             'materials',
             'discussions',
@@ -423,5 +430,65 @@ class CourseController extends Controller
             'enrolledStudents',
             'totalEnrolled'
         ));
+    }
+
+    public function details(Course $course)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        // Access control
+        if ($user->role === 'instructor') {
+            // Instructors can only view details of their own courses
+            if ($user->id !== $course->instructor_id) {
+                return redirect()->route('courses.enrollment')->with('error', 'You can only view details of your own courses.');
+            }
+        } elseif ($user->role === 'student') {
+            // Students can only view details of courses they are enrolled in
+            if (!$user->courses()->where('course_id', $course->id)->exists()) {
+                return redirect()->route('courses.enrollment')->with('error', 'You are not enrolled in this course.');
+            }
+        }
+
+        // Load course with related data
+        $course->load(['instructor', 'students', 'assignments', 'materials']);
+
+        // Prepare schedule information
+        $scheduleInfo = [
+            'days' => $course->days ?? 'TBD',
+            'time' => $course->time ?? 'TBD',
+            'room' => $course->room ?? 'TBD'
+        ];
+
+        // Calculate progress percentage (example: based on assignments completion)
+        $totalAssignments = $course->assignments->count();
+        $progressPercentage = $totalAssignments > 0 ? min(100, ($totalAssignments * 15)) : 0;
+
+        // Additional variables for the view
+        $assignments = $course->assignments;
+        $materials = $course->materials;
+        $enrolledStudents = $course->students;
+        $totalEnrolled = $course->students->count();
+        $averageGrade = 85; // Sample average grade - you can calculate this based on actual grades
+
+        // Load announcements for this course
+        $announcements = \App\Models\Announcement::where('course_id', $course->id)
+            ->latest()
+            ->take(5)
+            ->get();
+
+        // Placeholder collections for features not yet implemented
+        $activities = collect(); // Empty collection for now
+        $discussions = collect(); // Empty collection for now  
+        $grades = collect(); // Empty collection for now
+
+        return view('courses.details', compact('course', 'scheduleInfo', 'progressPercentage', 'assignments', 'materials', 'enrolledStudents', 'totalEnrolled', 'averageGrade', 'announcements', 'activities', 'discussions', 'grades'));
+    }
+
+    public function googleAuthorize()
+    {
+        // Redirect to Google Drive authorization
+        // This should integrate with Google Drive API
+        return redirect()->back()->with('info', 'Google Drive authorization is not yet implemented.');
     }
 }

@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>InsightEdu - Instructor Dashboard</title>
     {{-- Remove @vite if using CDN assets only --}}
     <script src="https://cdn.tailwindcss.com"></script>
@@ -191,7 +192,8 @@
 
                     <!-- Profile Dropdown -->
                     <div class="relative">
-                        <button id="profileBtn" class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100">
+                        <button id="profileBtn" class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100"
+                            ondblclick="window.location.href='{{ route('profile.settings') }}'">
                             <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
                                 <span class="text-white text-sm font-medium">{{ strtoupper(substr(Auth::user()->first_name,0,1)) }}{{ strtoupper(substr(Auth::user()->last_name,0,1)) }}</span>
                             </div>
@@ -204,11 +206,14 @@
 
                         <!-- Dropdown Menu -->
                         <div id="profileMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
-                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            <div class="px-4 py-2 border-b border-gray-100">
+                                <p class="text-xs text-gray-500 uppercase tracking-wider">Quick Actions</p>
+                            </div>
+                            <a href="{{ route('profile.settings') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                 <i class="fas fa-user mr-2"></i>Profile Settings
                             </a>
-                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                <i class="fas fa-cog mr-2"></i>Course Settings
+                            <a href="{{ route('help') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-question-circle mr-2"></i>Help & Support
                             </a>
                             <hr class="my-1">
                             <a href="{{ route('logout') }}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50"
@@ -400,7 +405,7 @@
                                             <i class="{{ $course['icon'] }} text-white"></i>
                                         </div>
                                         <div class="ml-4">
-                                            <h4 class="font-medium text-gray-800">{{ $course['name'] }}</h4>
+                                            <h4 class="font-medium text-gray-800">{{ $course['title'] }}</h4>
                                             <p class="text-sm text-gray-600">{{ $course['code'] }} • {{ $course['students'] }} Students</p>
                                         </div>
                                     </div>
@@ -704,6 +709,16 @@
                 }
             }
         }
+
+        // Prevent back button after logout
+        window.addEventListener('load', function() {
+            if (typeof(history.pushState) === "function") {
+                history.pushState("jibberish", null, null);
+                window.addEventListener('popstate', function() {
+                    history.pushState('newjibberish', null, null);
+                });
+            }
+        });
     </script>
 
     <!-- Notification Popup -->
@@ -726,7 +741,7 @@
                     </div>
                     <div class="flex-1 min-w-0">
                         <p class="text-sm font-medium text-gray-900">New Assignment Submission</p>
-                        <p class="text-xs text-gray-600">John Doe submitted "Laravel Project"</p>
+                        <p class="text-xs text-gray-600">Abu Zahed submitted "Laravel Project"</p>
                         <p class="text-xs text-gray-400 mt-1">2 minutes ago</p>
                     </div>
                     <button onclick="markAsRead(1)" class="text-xs text-indigo-600 hover:text-indigo-800">Mark Read</button>

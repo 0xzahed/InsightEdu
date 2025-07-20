@@ -10,11 +10,25 @@ use App\Models\Announcement;
 
 class DashboardController extends Controller
 {
+    /**
+     * Main dashboard route - redirects based on user role
+     */
+    public function index()
+    {
+        $user = Auth::user();
+
+        if ($user->role === 'instructor') {
+            return redirect()->route('instructor.dashboard');
+        } else {
+            return redirect()->route('student.dashboard');
+        }
+    }
+
     public function student()
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        $courses = $user->courses()->with('instructor')->get();
+        $courses = $user->coursesAsStudent()->with('instructor')->get();
         $assignments = \App\Models\Assignment::whereIn('course_id', $courses->pluck('id'))
             ->where('due_date', '>=', now())
             ->orderBy('due_date')->get();
@@ -22,7 +36,7 @@ class DashboardController extends Controller
 
         // Get recent announcements for enrolled courses
         $announcements = Announcement::whereHas('course.students', function ($query) use ($user) {
-            $query->where('student_id', $user->id);
+            $query->where('course_student.student_id', $user->id);
         })->with(['course', 'instructor'])->orderBy('created_at', 'desc')->limit(5)->get();
 
         // Dynamic exams from database (if Exam model exists)
@@ -44,7 +58,7 @@ class DashboardController extends Controller
         $colorIndex = $user->id % count($colorPalettes);
         $dashboardGradient = 'linear-gradient(135deg, ' . $colorPalettes[$colorIndex][0] . ' 0%, ' . $colorPalettes[$colorIndex][1] . ' 100%)';
 
-        return view('dashboard.student', [
+        $response = response()->view('dashboard.student', [
             'user' => $user,
             'courses' => $courses,
             'assignments' => $assignments,
@@ -56,6 +70,13 @@ class DashboardController extends Controller
             'exams' => $exams,
             'grades' => $grades,
         ]);
+
+        // Prevent caching to avoid back button issues after logout
+        $response->header('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate');
+        $response->header('Pragma', 'no-cache');
+        $response->header('Expires', 'Fri, 01 Jan 1990 00:00:00 GMT');
+
+        return $response;
     }
 
     public function instructor()
@@ -86,7 +107,7 @@ class DashboardController extends Controller
             $colors = ['bg-blue-600', 'bg-green-600', 'bg-purple-600', 'bg-red-600'];
             $icons = ['fas fa-code', 'fas fa-database', 'fas fa-brain', 'fas fa-network-wired'];
             return [
-                'name' => $course->title,
+                'title' => $course->title,
                 'code' => $course->code,
                 'students' => $course->students()->count(),
                 'color' => $colors[$i % count($colors)],
@@ -126,7 +147,7 @@ class DashboardController extends Controller
             ['bg' => 'bg-orange-50', 'hover' => 'bg-orange-100', 'icon' => 'fas fa-calendar-plus', 'icon_color' => 'text-orange-600', 'text_color' => 'text-orange-700', 'label' => 'Schedule Class'],
         ];
 
-        return view('dashboard.instructor', [
+        $response = response()->view('dashboard.instructor', [
             'user' => $user,
             'courses' => $coursesArr,
             'assignments' => $assignmentsArr,
@@ -140,10 +161,27 @@ class DashboardController extends Controller
             'quickActions' => $quickActions,
             'announcements' => $announcements,
         ]);
+
+        // Prevent caching to avoid back button issues after logout
+        $response->header('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate');
+        $response->header('Pragma', 'no-cache');
+        $response->header('Expires', 'Fri, 01 Jan 1990 00:00:00 GMT');
+
+        return $response;
     }
 
     public function welcome()
     {
+        // If user is already logged in, redirect to appropriate dashboard
+        if (Auth::check()) {
+            $user = Auth::user();
+            if ($user->role === 'student') {
+                return redirect()->route('student.dashboard');
+            } elseif ($user->role === 'instructor') {
+                return redirect()->route('instructor.dashboard');
+            }
+        }
+
         $branding = config('app.name', 'InsightEdu');
         $welcomeText = 'Complete Education Management Platform for Assignments, Exams, and Courses';
         $slides = [
@@ -165,5 +203,15 @@ class DashboardController extends Controller
         ];
         $palette = ['#19c7b2', '#ffc6c2', '#9ee7ff', '#5eb96b', '#e04e3b', '#fff6a3', '#d1b6f7', '#baffc9', '#f7c99b', '#5ca3f7'];
         return view('welcome', compact('branding', 'welcomeText', 'slides', 'palette'));
+    }
+
+    public function instructorDashboard()
+    {
+        return $this->instructor();
+    }
+
+    public function studentDashboard()
+    {
+        return $this->student();
     }
 }

@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>InsightEdu - Welcome</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
 </head>
 
 <body class="bg-gray-50 min-h-screen flex items-center justify-center">
@@ -75,7 +75,7 @@
                 Complete Education Management Platform for Assignments, Exams, and Courses
             </p>
             <!-- Get Started Button -->
-            <a href="{{ route('login') }}" class="get-started-btn text-white px-12 py-4 rounded-xl text-xl font-semibold shadow-lg inline-block">Get Started</a>
+            <a href="{{ route('login') }}" class="get-started-btn bg-gradient-to-r from-indigo-600 to-purple-600">Get Started</a>
         </div>
         <!-- Slider Dots -->
         <div class="flex justify-center space-x-3 mt-12">

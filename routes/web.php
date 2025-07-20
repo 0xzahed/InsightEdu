@@ -17,11 +17,18 @@ use App\Http\Controllers\GradeController;
 
 Route::get('/', [DashboardController::class, 'welcome']);
 
-Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
+// Authentication Routes - Guest Middleware দিয়ে logged in user দের access prevent করা
+Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
 Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
-Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register');
+Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('register')->middleware('guest');
 Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+
+// Password Reset Routes
+Route::get('/forgot-password', [AuthController::class, 'showForgotPasswordForm'])->name('password.request')->middleware('guest');
+Route::post('/forgot-password', [AuthController::class, 'sendPasswordResetLink'])->name('password.email')->middleware('guest');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetPasswordForm'])->name('password.reset')->middleware('guest');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update')->middleware('guest');
 
 // Email verification routes
 Route::get('/email/verify', [AuthController::class, 'showVerificationForm'])->name('email.verify.form');

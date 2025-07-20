@@ -119,13 +119,13 @@
                 <!-- Email/Username -->
                 <div>
                     <label class="block text-sm font-medium text-white mb-2">
-                        <span id="emailLabel">Email Address</span>
+                        <span id="emailLabel">University Email Address</span>
                     </label>
                     <div class="relative">
-                        <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 pl-12 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Enter your email">
+                        <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 pl-12 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="abu15-4716@diu.edu.bd">
                         <i class="fas fa-envelope absolute left-4 top-1/2 transform -translate-y-1/2 text-white/60"></i>
                     </div>
-                    <div id="emailError" class="text-red-300 text-sm mt-1 hidden">Please enter a valid email address</div>
+                    <div id="emailError" class="text-red-300 text-sm mt-1 hidden">Please enter a valid university email address</div>
                 </div>
                 <!-- Password -->
                 <div>
@@ -145,7 +145,9 @@
                         <input type="checkbox" id="remember" name="remember" class="w-4 h-4 text-indigo-600 bg-white/10 border-white/20 rounded focus:ring-indigo-500">
                         <span class="ml-2 text-sm text-white/90">Remember me</span>
                     </label>
-                    <a href="#" class="text-sm text-indigo-200 hover:text-white underline">Forgot password?</a>
+                    <a href="{{ route('password.request') }}" class="text-sm text-indigo-200 hover:text-white underline">
+                        <i class="fas fa-lock mr-1"></i>Forgot password?
+                    </a>
                 </div>
                 <!-- Login Button -->
                 <button type="submit" id="loginBtn" class="w-full bg-white text-indigo-600 py-3 px-6 rounded-xl font-semibold hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300 transform hover:scale-105">
@@ -153,6 +155,7 @@
                     <i id="loginLoader" class="fas fa-spinner fa-spin ml-2 hidden"></i>
                 </button>
             </form>
+
             <!-- Register Link -->
             <div class="text-center mt-6">
                 <p class="text-white/80">Don't have an account?
