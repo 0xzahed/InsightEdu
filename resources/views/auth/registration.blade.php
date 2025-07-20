@@ -55,6 +55,34 @@
         </div>
         <!-- Registration Form -->
         <div class="glass-effect rounded-2xl p-8 shadow-2xl border border-white/20">
+
+            <!-- Error Messages -->
+            @if($errors->any())
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                <div class="flex">
+                    <i class="fas fa-exclamation-circle text-red-500 mr-3 mt-0.5"></i>
+                    <div>
+                        <h3 class="text-red-800 font-semibold">Registration Failed</h3>
+                        <ul class="mt-2 text-red-700 text-sm list-disc list-inside">
+                            @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            <!-- Success Messages -->
+            @if(session('success'))
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                <div class="flex">
+                    <i class="fas fa-check-circle text-green-500 mr-3 mt-0.5"></i>
+                    <span class="text-green-800">{{ session('success') }}</span>
+                </div>
+            </div>
+            @endif
+
             <form id="registrationForm" class="space-y-6" method="POST" action="{{ route('register.submit') }}">
                 @csrf
                 <!-- Role Selection -->
