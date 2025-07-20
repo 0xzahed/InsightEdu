@@ -26,9 +26,36 @@ class User extends Authenticatable
         'first_name',
         'last_name',
         'email',
+        'email_verified',
         'password',
         'role',
         'user_id',
+        'phone',
+        'department',
+        'bio',
+        'profile_photo',
+        'preferences',
+        'course_settings',
+        'date_of_birth',
+        'gender',
+        'specialization',
+        // Student specific fields
+        'student_id',
+        'year_of_study',
+        'gpa',
+        'academic_interests',
+        'email_notifications',
+        'assignment_reminders',
+        // Instructor specific fields
+        'employee_id',
+        'title',
+        'education',
+        'specializations',
+        'research_interests',
+        'website',
+        'linkedin',
+        'office_location',
+        'office_hours',
     ];
 
     /**
@@ -51,6 +78,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'preferences' => 'array',
+            'course_settings' => 'array',
         ];
     }
 
@@ -62,7 +91,15 @@ class User extends Authenticatable
         return $this->first_name . ' ' . $this->last_name;
     }
 
-    public function courses(): BelongsToMany
+    public function courses()
+    {
+        if ($this->role === 'instructor') {
+            return $this->coursesAsInstructor();
+        }
+        return $this->coursesAsStudent();
+    }
+
+    public function coursesAsStudent(): BelongsToMany
     {
         return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id');
     }

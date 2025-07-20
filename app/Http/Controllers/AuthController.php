@@ -6,7 +6,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use App\Models\User;
+use App\Models\EmailVerification;
+use App\Mail\OTPVerification;
 
 class AuthController extends Controller
 {
@@ -25,16 +28,29 @@ class AuthController extends Controller
 
         $credentials = $request->only('email', 'password');
         $credentials['role'] = $request->role;
+
         if (Auth::attempt($credentials)) {
+            $user = Auth::user();
+
+            // Check if email is verified
+            if (!$user->email_verified) {
+                Auth::logout();
+                session(['verification_email' => $request->email]);
+                return redirect()->route('email.verify.form')
+                    ->with('error', 'Please verify your email before logging in.');
+            }
+
             $request->session()->regenerate();
+
             // Redirect based on user role
-            if (Auth::user()->role === 'student') {
+            if ($user->role === 'student') {
                 return redirect()->route('student.dashboard');
-            } elseif (Auth::user()->role === 'instructor') {
+            } elseif ($user->role === 'instructor') {
                 return redirect()->route('instructor.dashboard');
             }
             return redirect()->intended('/');
         }
+
         return back()->withErrors([
             'email' => 'Invalid credentials for the selected role.',
         ]);
@@ -47,6 +63,13 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        // Debug log
+        Log::info('Registration attempt started', [
+            'email' => $request->email,
+            'role' => $request->role,
+            'request_data' => $request->except(['password', 'password_confirmation'])
+        ]);
+
         // Base validation rules
         $rules = [
             'first_name' => 'required|string|max:255',
@@ -92,23 +115,35 @@ class AuthController extends Controller
         $userId = $request->role === 'student' ? $request->student_id : $request->employee_id;
 
         try {
-            // Create the user
-            $user = User::create([
-                'first_name' => $validated['first_name'],
-                'last_name' => $validated['last_name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-                'role' => $validated['role'],
-                'user_id' => $userId,
+            // Store registration data in session (don't create user yet)
+            session([
+                'registration_data' => [
+                    'first_name' => $validated['first_name'],
+                    'last_name' => $validated['last_name'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password']),
+                    'role' => $validated['role'],
+                    'user_id' => $userId,
+                    'student_id' => $request->role === 'student' ? $request->student_id : null,
+                    'employee_id' => $request->role === 'instructor' ? $request->employee_id : null,
+                ]
             ]);
 
-            // Success response
-            return redirect()->route('login')->with('success', 'Registration successful! Please login with your credentials.');
-            
+            // Generate and send OTP
+            $verification = EmailVerification::generateOTP($validated['email']);
+
+            // Send OTP email
+            $this->sendOTPEmail($validated['email'], $verification->otp);
+
+            // Store email in session for verification page
+            session(['verification_email' => $validated['email']]);
+
+            // Redirect to verification page
+            return redirect()->route('email.verify.form')->with('success', 'Please check your email for verification code to complete registration.');
         } catch (\Exception $e) {
             // Log the error for debugging
             Log::error('Registration failed: ' . $e->getMessage());
-            
+
             // Return with error message
             return back()->withInput()->withErrors(['general' => 'Registration failed. Please try again.']);
         }
@@ -120,5 +155,99 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         return redirect('/login');
+    }
+
+    // Email verification methods
+    public function showVerificationForm()
+    {
+        $email = session('verification_email');
+        if (!$email) {
+            return redirect()->route('register')->with('error', 'No email found for verification.');
+        }
+        return view('auth.verify-email', compact('email'));
+    }
+
+    public function verifyEmail(Request $request)
+    {
+        $request->validate([
+            'otp' => 'required|string|size:6',
+        ]);
+
+        $email = session('verification_email');
+        $registrationData = session('registration_data');
+
+        if (!$email || !$registrationData) {
+            return redirect()->route('register')->with('error', 'Session expired. Please register again.');
+        }
+
+        // Find and validate OTP
+        $verification = EmailVerification::where('email', $email)
+            ->where('otp', $request->otp)
+            ->where('is_verified', false)
+            ->first();
+
+        if (!$verification || !$verification->isValid()) {
+            return back()->withErrors(['otp' => 'Invalid or expired verification code.']);
+        }
+
+        try {
+            // Now create the user after successful OTP verification
+            $user = User::create([
+                'first_name' => $registrationData['first_name'],
+                'last_name' => $registrationData['last_name'],
+                'email' => $registrationData['email'],
+                'password' => $registrationData['password'],
+                'role' => $registrationData['role'],
+                'user_id' => $registrationData['user_id'],
+                'student_id' => $registrationData['student_id'],
+                'employee_id' => $registrationData['employee_id'],
+                'email_verified' => true, // Mark as verified
+            ]);
+
+            // Mark verification as used
+            $verification->update(['is_verified' => true]);
+
+            // Clear sessions
+            session()->forget(['verification_email', 'registration_data']);
+
+            return redirect()->route('login')->with('success', 'Registration completed successfully! You can now login.');
+        } catch (\Exception $e) {
+            Log::error('User creation failed after OTP verification: ' . $e->getMessage());
+            return back()->withErrors(['otp' => 'Registration failed. Please try again.']);
+        }
+    }
+
+    public function resendOTP(Request $request)
+    {
+        $email = session('verification_email');
+        if (!$email) {
+            return redirect()->route('register')->with('error', 'No email found for verification.');
+        }
+
+        try {
+            $verification = EmailVerification::generateOTP($email);
+            $this->sendOTPEmail($email, $verification->otp);
+
+            return back()->with('success', 'Verification code sent successfully!');
+        } catch (\Exception $e) {
+            Log::error('Failed to resend OTP: ' . $e->getMessage());
+            return back()->with('error', 'Failed to send verification code. Please try again.');
+        }
+    }
+
+    private function sendOTPEmail($email, $otp)
+    {
+        try {
+            // Log the OTP for debugging
+            Log::info("Sending OTP to {$email}: {$otp}");
+
+            // Send the actual email
+            Mail::to($email)->send(new OTPVerification($otp));
+
+            return true;
+        } catch (\Exception $e) {
+            Log::error('Failed to send OTP email: ' . $e->getMessage());
+            throw $e;
+        }
     }
 }
