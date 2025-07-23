@@ -33,7 +33,7 @@ class CourseController extends Controller
                 return $course->students()->count();
             }),
             'pendingGrades' => 0, // Can be calculated from pending assignments/exams
-            'currentSemester' => 'Spring 2025'
+            'currentSemester' => 'Summer 2025'
         ];
 
         return view('courses.manage', compact('courses', 'stats'));
