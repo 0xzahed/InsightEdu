@@ -82,4 +82,24 @@ class Assignment extends Model
     {
         return $this->submissions()->where('student_id', $studentId)->exists();
     }
+
+    public function getSubmissionStatusForStudent($studentId): string
+    {
+        $submission = $this->getSubmissionForStudent($studentId);
+
+        if ($submission) {
+            return 'submitted';
+        }
+
+        if ($this->due_date && now()->gt($this->due_date)) {
+            return 'overdue';
+        }
+
+        return 'pending';
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->due_date && now()->gt($this->due_date);
+    }
 }

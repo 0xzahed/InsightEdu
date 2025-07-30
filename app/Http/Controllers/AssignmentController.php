@@ -17,13 +17,13 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role === 'instructor') {
             $assignments = Assignment::where('instructor_id', $user->id)
                 ->with(['course.students', 'submissions'])
                 ->orderBy('created_at', 'desc')
                 ->paginate(10);
-                
+
             // Calculate stats for instructor
             $totalAssignments = Assignment::where('instructor_id', $user->id)->count();
             $activeAssignments = Assignment::where('instructor_id', $user->id)
@@ -42,8 +42,13 @@ class AssignmentController extends Controller
                 ->with(['course', 'instructor'])
                 ->where('status', 'published')
                 ->orderBy('due_date', 'asc')
-                ->paginate(10);
-                
+                ->get();
+
+            // Add submission status to each assignment
+            $assignments->each(function ($assignment) use ($user) {
+                $assignment->submission_status = $assignment->getSubmissionStatusForStudent($user->id);
+            });
+
             // Calculate stats for student
             $courseIds = $user->courses()->pluck('courses.id');
             $totalAssignments = Assignment::whereIn('course_id', $courseIds)
@@ -74,7 +79,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Only instructors can create assignments
         if ($user->role !== 'instructor') {
             return redirect()->route('student.dashboard')
@@ -91,14 +96,14 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor') {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
         // Preprocess the request data before validation
         $requestData = $request->all();
-        
+
         // Handle allowed_file_types JSON string to array conversion
         if (isset($requestData['allowed_file_types'])) {
             $fileTypes = $requestData['allowed_file_types'];
@@ -106,7 +111,7 @@ class AssignmentController extends Controller
                 $requestData['allowed_file_types'] = json_decode($fileTypes, true) ?: [];
             }
         }
-        
+
         // Handle boolean fields - convert checkbox values to proper booleans
         $booleanFields = ['allow_late_submission', 'notify_on_assign', 'send_reminders', 'require_password', 'limit_attempts', 'notify_on_submission', 'notify_late_submission'];
         foreach ($booleanFields as $field) {
@@ -149,7 +154,7 @@ class AssignmentController extends Controller
                 'errors' => $validator->errors()->toArray(),
                 'input' => $request->all()
             ]);
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
@@ -172,26 +177,26 @@ class AssignmentController extends Controller
         try {
             $assignmentData = $requestData;
             $assignmentData['instructor_id'] = $user->id;
-            
+
             if ($request->has('rubric_criteria')) {
                 $assignmentData['rubric_criteria'] = $request->rubric_criteria;
             }
-            
+
             if ($request->has('reminder_schedule')) {
                 $assignmentData['reminder_schedule'] = $request->reminder_schedule;
             }
 
             // Set status
             $assignmentData['status'] = $request->action === 'publish' ? 'published' : 'draft';
-            
+
             if ($assignmentData['status'] === 'published') {
                 $assignmentData['published_at'] = now();
             }
 
             $assignment = Assignment::create($assignmentData);
 
-            $message = $assignmentData['status'] === 'published' 
-                ? 'Assignment published successfully!' 
+            $message = $assignmentData['status'] === 'published'
+                ? 'Assignment published successfully!'
                 : 'Assignment saved as draft!';
 
             return response()->json([
@@ -200,7 +205,6 @@ class AssignmentController extends Controller
                 'assignment' => $assignment->load('course'),
                 'redirect' => route('assignments.show', $assignment)
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -230,14 +234,14 @@ class AssignmentController extends Controller
 
         $assignment->load(['course', 'instructor']);
 
-        return view('assignments.show', compact('assignment'));
+        return view('assignments.show-new', compact('assignment'));
     }
 
     public function edit(Assignment $assignment)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
             return redirect()->route('assignments.index')
                 ->with('error', 'You can only edit your own assignments.');
@@ -252,7 +256,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -265,7 +269,7 @@ class AssignmentController extends Controller
         if ($request->has('status') && count($request->all()) <= 2) { // status + _token
             try {
                 $assignment->update(['status' => $request->status]);
-                
+
                 if ($request->status === 'published') {
                     $assignment->update(['published_at' => now()]);
                 }
@@ -280,7 +284,6 @@ class AssignmentController extends Controller
 
                 return redirect()->route('assignments.index')
                     ->with('success', 'Assignment ' . $request->status . ' successfully!');
-
             } catch (\Exception $e) {
                 if ($request->expectsJson()) {
                     return response()->json([
@@ -294,18 +297,22 @@ class AssignmentController extends Controller
 
         // Full assignment update - preprocessing
         $data = $request->all();
-        
+
         // Handle boolean checkbox fields
         $booleanFields = [
-            'allow_late_submission', 'notify_on_assign', 'send_reminders', 
-            'require_password', 'limit_attempts', 'notify_on_submission', 
+            'allow_late_submission',
+            'notify_on_assign',
+            'send_reminders',
+            'require_password',
+            'limit_attempts',
+            'notify_on_submission',
             'notify_late_submission'
         ];
-        
+
         foreach ($booleanFields as $field) {
             $data[$field] = $request->has($field) && $request->$field;
         }
-        
+
         // Handle array fields (checkboxes)
         if (!$request->has('allowed_file_types')) {
             $data['allowed_file_types'] = [];
@@ -353,7 +360,6 @@ class AssignmentController extends Controller
 
             return redirect()->route('assignments.index')
                 ->with('success', 'Assignment updated successfully!');
-
         } catch (\Exception $e) {
             if ($request->expectsJson()) {
                 return response()->json([
@@ -369,7 +375,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
@@ -381,7 +387,6 @@ class AssignmentController extends Controller
                 'success' => true,
                 'message' => 'Assignment deleted successfully!'
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -394,7 +399,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
@@ -412,7 +417,6 @@ class AssignmentController extends Controller
                 'assignment' => $newAssignment->load('course'),
                 'redirect' => route('assignments.edit', $newAssignment)
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -425,7 +429,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Only students can submit assignments
         if ($user->role !== 'student') {
             return redirect()->route('instructor.dashboard')
@@ -451,7 +455,7 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Only students can submit assignments
         if ($user->role !== 'student') {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -550,7 +554,6 @@ class AssignmentController extends Controller
                 'submission' => $submission,
                 'is_draft' => $submission->isDraft()
             ]);
-
         } catch (\Exception $e) {
             Log::error('Assignment submission error: ' . $e->getMessage());
             return response()->json([
@@ -564,12 +567,12 @@ class AssignmentController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Check permissions - student can download their own files, instructor can download any
         if ($user->role === 'student' && $submission->student_id !== $user->id) {
             abort(403, 'Unauthorized access to submission files.');
         }
-        
+
         if ($user->role === 'instructor' && $assignment->instructor_id !== $user->id) {
             abort(403, 'Unauthorized access to submission files.');
         }

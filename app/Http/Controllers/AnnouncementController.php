@@ -21,7 +21,7 @@ class AnnouncementController extends Controller
         } else {
             // Get announcements for courses the student is enrolled in
             $announcements = Announcement::whereHas('course.students', function ($query) use ($user) {
-                $query->where('student_id', $user->id);
+                $query->where('users.id', $user->id);
             })->with(['course', 'instructor'])->orderBy('created_at', 'desc')->get();
         }
 
@@ -88,7 +88,7 @@ class AnnouncementController extends Controller
             }
         } else {
             // Student can see announcements from enrolled courses
-            $isEnrolled = $announcement->course->students()->where('student_id', $user->id)->exists();
+            $isEnrolled = $announcement->course->students()->where('users.id', $user->id)->exists();
             if (!$isEnrolled) {
                 abort(403, 'Unauthorized action.');
             }

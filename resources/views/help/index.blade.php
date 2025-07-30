@@ -3,7 +3,7 @@
 @section('title', 'Help Center - InsightEdu')
 
 @section('content')
-<div class="p-6">
+<div class="px-4 py-8 sm:px-6 lg:px-8">
     <!-- Page Header -->
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Help Center</h1>

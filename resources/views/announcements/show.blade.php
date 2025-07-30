@@ -129,7 +129,7 @@
                     Dashboard
                 </a>
 
-                <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('courses.manage') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-chalkboard-teacher mr-3 text-lg"></i>
                     My Courses
                 </a>
@@ -144,7 +144,7 @@
                     Assignments
                 </a>
 
-                <a href="{{ route('exams.create') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('exams.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-clipboard-check mr-3 text-lg"></i>
                     Exams
                 </a>
@@ -167,7 +167,7 @@
                 <!-- Divider -->
                 <div class="border-t border-gray-200 my-4"></div>
 
-                <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('courses.manage') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-plus-circle mr-3 text-lg"></i>
                     Create Course
                 </a>
@@ -183,7 +183,7 @@
                     Dashboard
                 </a>
 
-                <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('courses.manage') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-book mr-3 text-lg"></i>
                     My Courses
                 </a>

@@ -246,7 +246,7 @@
                     Dashboard
                 </a>
 
-                <a href="<?php echo e(route('courses.enrollment')); ?>" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="<?php echo e(route('student.my-courses')); ?>" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-book mr-3 text-lg"></i>
                     My Courses
                 </a>
@@ -322,6 +322,31 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Success/Error Messages -->
+                <?php if(session('success')): ?>
+                <div class="mb-6 bg-green-50 border border-green-200 rounded-xl p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-500 text-xl mr-3"></i>
+                        <div>
+                            <h3 class="text-green-800 font-medium">Success!</h3>
+                            <p class="text-green-700 text-sm"><?php echo e(session('success')); ?></p>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+                <?php if(session('error')): ?>
+                <div class="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-circle text-red-500 text-xl mr-3"></i>
+                        <div>
+                            <h3 class="text-red-800 font-medium">Error</h3>
+                            <p class="text-red-700 text-sm"><?php echo e(session('error')); ?></p>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <!-- Quick Stats -->
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
@@ -687,6 +712,14 @@
                 });
             }
         });
+
+        // Success message alert
+        <?php if(session('success')): ?>
+        document.addEventListener('DOMContentLoaded', function() {
+            var successMessage = <?php echo json_encode(session('success'), 15, 512) ?>;
+            alert(successMessage);
+        });
+        <?php endif; ?>
     </script>
 
     <!-- Notification Popup -->

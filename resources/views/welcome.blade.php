@@ -9,10 +9,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
-<body class="bg-gray-50 min-h-screen flex items-center justify-center">
-    <div class="max-w-4xl mx-auto px-4 text-center">
+<body class="flex items-center justify-center min-h-screen bg-gray-50">
+    <div class="max-w-4xl px-4 mx-auto text-center">
         <!-- Image Slider -->
-        <div class="slider-container w-80 h-80 mx-auto mb-8 rounded-2xl overflow-hidden shadow-2xl">
+        <div class="mx-auto mb-8 overflow-hidden shadow-2xl slider-container w-80 h-80 rounded-2xl">
             <div class="slide active">
                 <svg class="w-full h-full" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <rect width="400" height="400" fill="url(#grad1)" />
@@ -68,20 +68,20 @@
         </div>
         <!-- Welcome Content -->
         <div class="fade-in">
-            <h1 class="text-5xl font-bold text-gray-800 mb-6">
-                Welcome to <span class="bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">InsightEdu</span>
+            <h1 class="mb-6 text-5xl font-bold text-gray-800">
+                Welcome to <span class="text-transparent bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text">InsightEdu</span>
             </h1>
-            <p class="text-xl text-gray-600 mb-12 max-w-2xl mx-auto">
+            <p class="max-w-2xl mx-auto mb-12 text-xl text-gray-600">
                 Complete Education Management Platform for Assignments, Exams, and Courses
             </p>
             <!-- Get Started Button -->
-            <a href="{{ route('login') }}" class="get-started-btn bg-gradient-to-r from-indigo-600 to-purple-600">Get Started</a>
+            <a href="{{ route('login') }}" class="px-12 py-4 text-xl font-semibold bg-purple- ow-lg text get-started-btn rounded-xl">Get Started</a>
         </div>
         <!-- Slider Dots -->
-        <div class="flex justify-center space-x-3 mt-12">
-            <button onclick="currentSlide(1)" class="slider-dot w-3 h-3 rounded-full bg-indigo-600 transition-all"></button>
-            <button onclick="currentSlide(2)" class="slider-dot w-3 h-3 rounded-full bg-gray-300 transition-all"></button>
-            <button onclick="currentSlide(3)" class="slider-dot w-3 h-3 rounded-full bg-gray-300 transition-all"></button>
+        <div class="flex justify-center mt-12 space-x-3">
+            <button onclick="currentSlide(1)" class="w-3 h-3 transition-all bg-indigo-600 rounded-full slider-dot"></button>
+            <button onclick="currentSlide(2)" class="w-3 h-3 transition-all bg-gray-300 rounded-full slider-dot"></button>
+            <button onclick="currentSlide(3)" class="w-3 h-3 transition-all bg-gray-300 rounded-full slider-dot"></button>
         </div>
     </div>
     <script src="{{ asset('js/script.js') }}"></script>

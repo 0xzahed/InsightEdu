@@ -1,104 +1,15 @@
-@extends('layouts.app')
+@extends('layouts.dashboard')
 
-@section('title', 'Create Assignment - InsightEdu')
-
-@section('head')
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-    body {
-        font-family: 'Inter', sans-serif;
-    }
-
-    .form-section {
-        transition: all 0.3s ease;
-    }
-
-    .form-section:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-    }
-
-    .step-indicator {
-        transition: all 0.3s ease;
-    }
-
-    .step-indicator.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-    }
-
-    .step-indicator.completed {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        color: white;
-    }
-
-    .fade-in {
-        animation: fadeIn 0.5s ease-in;
-    }
-
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .file-drop-zone {
-        border: 2px dashed #d1d5db;
-        transition: all 0.3s ease;
-    }
-
-    .file-drop-zone:hover {
-        border-color: #6366f1;
-        background-color: #f8fafc;
-    }
-
-    .file-drop-zone.dragover {
-        border-color: #4f46e5;
-        background-color: #eef2ff;
-    }
-
-    .rubric-row:hover {
-        background-color: #f8fafc;
-    }
-
-    .preview-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .notification {
-        animation: slideIn 0.5s ease-out;
-    }
-
-    @keyframes slideIn {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-</style>
-@endsection
+@section('title', 'Create Assignment')
 
 @section('content')
-<div class="min-h-screen bg-gray-50">
+<div class="container mx-auto px-4 py-6 max-w-7xl">
     <!-- Header -->
     <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center">
-                    <a href="{{ route('instructor.dashboard') }}" 
+                    <a href="{{ route('instructor.dashboard') }}"
                         class="mr-4 p-2 text-gray-600 hover:text-gray-800 rounded-lg hover:bg-gray-100"
                         title="Back to Dashboard">
                         <i class="fas fa-arrow-left text-xl"></i>
@@ -189,7 +100,7 @@
                                         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                                         <option value="">Choose a course...</option>
                                         @foreach($courses as $course)
-                                            <option value="{{ $course->id }}">{{ $course->code }} - {{ $course->title }}</option>
+                                        <option value="{{ $course->id }}">{{ $course->code }} - {{ $course->title }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -293,7 +204,7 @@
 
                             <div class="space-y-4">
                                 <div class="border border-gray-200 rounded-lg">
-                                    <textarea name="instructions" id="assignmentInstructions" rows="12" 
+                                    <textarea name="instructions" id="assignmentInstructions" rows="12"
                                         placeholder="Write detailed instructions for your assignment here..."
                                         class="w-full p-4 border-0 focus:ring-0 resize-none rounded-lg"></textarea>
                                 </div>
@@ -562,298 +473,298 @@
 </div>
 
 <script>
-let currentStep = 1;
-const totalSteps = 3;
+    let currentStep = 1;
+    const totalSteps = 3;
 
-// Initialize form
-document.addEventListener('DOMContentLoaded', function () {
-    // Set default dates
-    const now = new Date();
-    const assignDate = new Date(now.getTime() + 24 * 60 * 60 * 1000); 
-    const dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); 
+    // Initialize form
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set default dates
+        const now = new Date();
+        const assignDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-    document.getElementById('assignDate').value = assignDate.toISOString().slice(0, 16);
-    document.getElementById('dueDate').value = dueDate.toISOString().slice(0, 16);
+        document.getElementById('assignDate').value = assignDate.toISOString().slice(0, 16);
+        document.getElementById('dueDate').value = dueDate.toISOString().slice(0, 16);
 
-    // Add event listeners
-    setupEventListeners();
-    updateSummary();
-});
-
-function setupEventListeners() {
-    // Form field listeners
-    document.getElementById('assignmentTitle').addEventListener('input', updateSummary);
-    document.getElementById('courseSelect').addEventListener('change', updateSummary);
-    document.getElementById('dueDate').addEventListener('change', updateSummary);
-    document.getElementById('totalPoints').addEventListener('input', updateSummary);
-    document.getElementById('assignmentType').addEventListener('change', updateSummary);
-
-    // Late submission toggle
-    document.getElementById('allowLateSubmission').addEventListener('change', function () {
-        const latePenaltySection = document.getElementById('latePenaltySection');
-        if (this.checked) {
-            latePenaltySection.classList.remove('hidden');
-        } else {
-            latePenaltySection.classList.add('hidden');
-        }
+        // Add event listeners
+        setupEventListeners();
+        updateSummary();
     });
 
-    // Password requirement toggle
-    document.getElementById('requirePassword').addEventListener('change', function () {
-        const passwordField = document.getElementById('accessPassword');
-        if (this.checked) {
-            passwordField.classList.remove('hidden');
-        } else {
-            passwordField.classList.add('hidden');
-        }
-    });
+    function setupEventListeners() {
+        // Form field listeners
+        document.getElementById('assignmentTitle').addEventListener('input', updateSummary);
+        document.getElementById('courseSelect').addEventListener('change', updateSummary);
+        document.getElementById('dueDate').addEventListener('change', updateSummary);
+        document.getElementById('totalPoints').addEventListener('input', updateSummary);
+        document.getElementById('assignmentType').addEventListener('change', updateSummary);
 
-    // Attempt limit toggle
-    document.getElementById('limitAttempts').addEventListener('change', function () {
-        const attemptsField = document.getElementById('maxAttempts');
-        if (this.checked) {
-            attemptsField.classList.remove('hidden');
-        } else {
-            attemptsField.classList.add('hidden');
-        }
-    });
+        // Late submission toggle
+        document.getElementById('allowLateSubmission').addEventListener('change', function() {
+            const latePenaltySection = document.getElementById('latePenaltySection');
+            if (this.checked) {
+                latePenaltySection.classList.remove('hidden');
+            } else {
+                latePenaltySection.classList.add('hidden');
+            }
+        });
 
-    // Instructions word count
-    document.getElementById('assignmentInstructions').addEventListener('input', function () {
-        const wordCount = this.value.trim().split(/\s+/).length;
-        document.getElementById('instructionLength').textContent = wordCount + ' words';
-    });
-}
+        // Password requirement toggle
+        document.getElementById('requirePassword').addEventListener('change', function() {
+            const passwordField = document.getElementById('accessPassword');
+            if (this.checked) {
+                passwordField.classList.remove('hidden');
+            } else {
+                passwordField.classList.add('hidden');
+            }
+        });
 
-function updateSummary() {
-    const title = document.getElementById('assignmentTitle').value || 'Not set';
-    const course = document.getElementById('courseSelect').selectedOptions[0]?.text || 'Not selected';
-    const dueDate = document.getElementById('dueDate').value;
-    const points = document.getElementById('totalPoints').value || '100';
-    const type = document.getElementById('assignmentType').value || 'homework';
+        // Attempt limit toggle
+        document.getElementById('limitAttempts').addEventListener('change', function() {
+            const attemptsField = document.getElementById('maxAttempts');
+            if (this.checked) {
+                attemptsField.classList.remove('hidden');
+            } else {
+                attemptsField.classList.add('hidden');
+            }
+        });
 
-    document.getElementById('summaryTitle').textContent = title;
-    document.getElementById('summaryCourse').textContent = course;
-    document.getElementById('summaryPoints').textContent = points;
-
-    if (dueDate) {
-        const date = new Date(dueDate);
-        document.getElementById('summaryDueDate').textContent = date.toLocaleDateString();
+        // Instructions word count
+        document.getElementById('assignmentInstructions').addEventListener('input', function() {
+            const wordCount = this.value.trim().split(/\s+/).length;
+            document.getElementById('instructionLength').textContent = wordCount + ' words';
+        });
     }
 
-    // Update sidebar stats
-    document.getElementById('selectedCourse').textContent = course;
-    document.getElementById('selectedType').textContent = type.charAt(0).toUpperCase() + type.slice(1);
-    document.getElementById('selectedPoints').textContent = points;
-}
+    function updateSummary() {
+        const title = document.getElementById('assignmentTitle').value || 'Not set';
+        const course = document.getElementById('courseSelect').selectedOptions[0]?.text || 'Not selected';
+        const dueDate = document.getElementById('dueDate').value;
+        const points = document.getElementById('totalPoints').value || '100';
+        const type = document.getElementById('assignmentType').value || 'homework';
 
-function nextStep() {
-    if (currentStep < totalSteps) {
-        if (validateCurrentStep()) {
+        document.getElementById('summaryTitle').textContent = title;
+        document.getElementById('summaryCourse').textContent = course;
+        document.getElementById('summaryPoints').textContent = points;
+
+        if (dueDate) {
+            const date = new Date(dueDate);
+            document.getElementById('summaryDueDate').textContent = date.toLocaleDateString();
+        }
+
+        // Update sidebar stats
+        document.getElementById('selectedCourse').textContent = course;
+        document.getElementById('selectedType').textContent = type.charAt(0).toUpperCase() + type.slice(1);
+        document.getElementById('selectedPoints').textContent = points;
+    }
+
+    function nextStep() {
+        if (currentStep < totalSteps) {
+            if (validateCurrentStep()) {
+                hideCurrentStep();
+                currentStep++;
+                showCurrentStep();
+                updateStepIndicators();
+                updateNavigationButtons();
+            }
+        }
+    }
+
+    function previousStep() {
+        if (currentStep > 1) {
             hideCurrentStep();
-            currentStep++;
+            currentStep--;
             showCurrentStep();
             updateStepIndicators();
             updateNavigationButtons();
         }
     }
-}
 
-function previousStep() {
-    if (currentStep > 1) {
-        hideCurrentStep();
-        currentStep--;
-        showCurrentStep();
-        updateStepIndicators();
-        updateNavigationButtons();
+    function showCurrentStep() {
+        document.getElementById(`step${currentStep}`).classList.remove('hidden');
+        document.getElementById(`step${currentStep}`).classList.add('fade-in');
     }
-}
 
-function showCurrentStep() {
-    document.getElementById(`step${currentStep}`).classList.remove('hidden');
-    document.getElementById(`step${currentStep}`).classList.add('fade-in');
-}
+    function hideCurrentStep() {
+        const currentStepElement = document.getElementById(`step${currentStep}`);
+        currentStepElement.classList.add('hidden');
+        currentStepElement.classList.remove('fade-in');
+    }
 
-function hideCurrentStep() {
-    const currentStepElement = document.getElementById(`step${currentStep}`);
-    currentStepElement.classList.add('hidden');
-    currentStepElement.classList.remove('fade-in');
-}
+    function updateStepIndicators() {
+        for (let i = 1; i <= totalSteps; i++) {
+            const indicator = document.querySelectorAll('.step-indicator')[i - 1];
+            indicator.classList.remove('active', 'completed');
 
-function updateStepIndicators() {
-    for (let i = 1; i <= totalSteps; i++) {
-        const indicator = document.querySelectorAll('.step-indicator')[i - 1];
-        indicator.classList.remove('active', 'completed');
-
-        if (i < currentStep) {
-            indicator.classList.add('completed');
-        } else if (i === currentStep) {
-            indicator.classList.add('active');
+            if (i < currentStep) {
+                indicator.classList.add('completed');
+            } else if (i === currentStep) {
+                indicator.classList.add('active');
+            }
         }
     }
-}
 
-function updateNavigationButtons() {
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
+    function updateNavigationButtons() {
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
 
-    if (currentStep === 1) {
-        prevBtn.classList.add('hidden');
-    } else {
-        prevBtn.classList.remove('hidden');
-    }
-
-    if (currentStep === totalSteps) {
-        nextBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Review & Publish';
-    } else {
-        nextBtn.innerHTML = 'Next Step<i class="fas fa-arrow-right ml-2"></i>';
-    }
-}
-
-function validateCurrentStep() {
-    if (currentStep === 1) {
-        const title = document.getElementById('assignmentTitle').value;
-        const course = document.getElementById('courseSelect').value;
-        const assignDate = document.getElementById('assignDate').value;
-        const dueDate = document.getElementById('dueDate').value;
-
-        if (!title || !course || !assignDate || !dueDate) {
-            alert('Please fill in all required fields in Step 1.');
-            return false;
+        if (currentStep === 1) {
+            prevBtn.classList.add('hidden');
+        } else {
+            prevBtn.classList.remove('hidden');
         }
 
-        if (new Date(dueDate) <= new Date(assignDate)) {
-            alert('Due date must be after assign date.');
-            return false;
+        if (currentStep === totalSteps) {
+            nextBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Review & Publish';
+        } else {
+            nextBtn.innerHTML = 'Next Step<i class="fas fa-arrow-right ml-2"></i>';
         }
     }
-    return true;
-}
 
-async function submitAssignment(action) {
-    console.log('Submitting assignment with action:', action);
-    const form = document.getElementById('assignmentForm');
-    const formData = new FormData(form);
-    formData.append('action', action);
+    function validateCurrentStep() {
+        if (currentStep === 1) {
+            const title = document.getElementById('assignmentTitle').value;
+            const course = document.getElementById('courseSelect').value;
+            const assignDate = document.getElementById('assignDate').value;
+            const dueDate = document.getElementById('dueDate').value;
 
-    // Get allowed file types
-    const fileTypes = [];
-    document.querySelectorAll('input[name="allowed_file_types[]"]:checked').forEach(cb => {
-        fileTypes.push(cb.value);
-    });
-    
-    // Remove existing allowed_file_types entries and add JSON
-    formData.delete('allowed_file_types[]');
-    formData.append('allowed_file_types', JSON.stringify(fileTypes));
+            if (!title || !course || !assignDate || !dueDate) {
+                alert('Please fill in all required fields in Step 1.');
+                return false;
+            }
 
-    // Debug: Log all form data
-    console.log('Form data being sent:');
-    for (let pair of formData.entries()) {
-        console.log(pair[0] + ': ' + pair[1]);
+            if (new Date(dueDate) <= new Date(assignDate)) {
+                alert('Due date must be after assign date.');
+                return false;
+            }
+        }
+        return true;
     }
 
-    console.log('Form data prepared, making request to:', '{{ route("assignments.store") }}');
+    async function submitAssignment(action) {
+        console.log('Submitting assignment with action:', action);
+        const form = document.getElementById('assignmentForm');
+        const formData = new FormData(form);
+        formData.append('action', action);
 
-    try {
-        const response = await fetch('{{ route("assignments.store") }}', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-            },
-            body: formData
+        // Get allowed file types
+        const fileTypes = [];
+        document.querySelectorAll('input[name="allowed_file_types[]"]:checked').forEach(cb => {
+            fileTypes.push(cb.value);
         });
 
-        console.log('Response received:', response.status);
-        const result = await response.json();
-        console.log('Response data:', result);
+        // Remove existing allowed_file_types entries and add JSON
+        formData.delete('allowed_file_types[]');
+        formData.append('allowed_file_types', JSON.stringify(fileTypes));
 
-        if (result.success) {
-            showNotification(result.message);
-            if (result.redirect) {
-                setTimeout(() => {
-                    window.location.href = result.redirect;
-                }, 2000);
-            }
-        } else {
-            alert('Error: ' + result.message);
-            if (result.errors) {
-                console.log('Validation errors:', result.errors);
-                // Show detailed validation errors
-                let errorMessage = 'Validation errors:\n';
-                Object.keys(result.errors).forEach(field => {
-                    errorMessage += field + ': ' + result.errors[field].join(', ') + '\n';
-                });
-                alert(errorMessage);
-            }
+        // Debug: Log all form data
+        console.log('Form data being sent:');
+        for (let pair of formData.entries()) {
+            console.log(pair[0] + ': ' + pair[1]);
         }
-    } catch (error) {
-        console.error('Submit error:', error);
-        alert('Failed to submit assignment. Please try again.');
+
+        console.log('Form data prepared, making request to:', '{{ route("assignments.store") }}');
+
+        try {
+            const response = await fetch('{{ route("assignments.store") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                },
+                body: formData
+            });
+
+            console.log('Response received:', response.status);
+            const result = await response.json();
+            console.log('Response data:', result);
+
+            if (result.success) {
+                showNotification(result.message);
+                if (result.redirect) {
+                    setTimeout(() => {
+                        window.location.href = result.redirect;
+                    }, 2000);
+                }
+            } else {
+                alert('Error: ' + result.message);
+                if (result.errors) {
+                    console.log('Validation errors:', result.errors);
+                    // Show detailed validation errors
+                    let errorMessage = 'Validation errors:\n';
+                    Object.keys(result.errors).forEach(field => {
+                        errorMessage += field + ': ' + result.errors[field].join(', ') + '\n';
+                    });
+                    alert(errorMessage);
+                }
+            }
+        } catch (error) {
+            console.error('Submit error:', error);
+            alert('Failed to submit assignment. Please try again.');
+        }
     }
-}
 
-function saveDraft() {
-    const button = event.target;
-    const originalText = button.innerHTML;
-    
-    button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
-    button.disabled = true;
-    
-    submitAssignment('draft').finally(() => {
-        button.innerHTML = originalText;
-        button.disabled = false;
-    });
-}
-
-function publishNow() {
-    console.log('Publish Now button clicked');
-    if (validateForm()) {
-        console.log('Form validation passed');
+    function saveDraft() {
         const button = event.target;
         const originalText = button.innerHTML;
-        
-        button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Publishing...';
+
+        button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
         button.disabled = true;
-        
-        submitAssignment('publish').finally(() => {
+
+        submitAssignment('draft').finally(() => {
             button.innerHTML = originalText;
             button.disabled = false;
         });
-    } else {
-        console.log('Form validation failed');
-    }
-}
-
-function validateForm() {
-    const title = document.getElementById('assignmentTitle').value;
-    const course = document.getElementById('courseSelect').value;
-    const instructions = document.getElementById('assignmentInstructions').value;
-
-    if (!title || !course) {
-        alert('Please fill in all required fields.');
-        return false;
     }
 
-    if (!instructions.trim()) {
-        alert('Please add assignment instructions.');
-        return false;
+    function publishNow() {
+        console.log('Publish Now button clicked');
+        if (validateForm()) {
+            console.log('Form validation passed');
+            const button = event.target;
+            const originalText = button.innerHTML;
+
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Publishing...';
+            button.disabled = true;
+
+            submitAssignment('publish').finally(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            });
+        } else {
+            console.log('Form validation failed');
+        }
     }
 
-    return true;
-}
+    function validateForm() {
+        const title = document.getElementById('assignmentTitle').value;
+        const course = document.getElementById('courseSelect').value;
+        const instructions = document.getElementById('assignmentInstructions').value;
 
-function previewAssignment() {
-    alert('Assignment preview would open in a new window');
-}
+        if (!title || !course) {
+            alert('Please fill in all required fields.');
+            return false;
+        }
 
-function showNotification(message) {
-    const notification = document.getElementById('successNotification');
-    document.getElementById('notificationMessage').textContent = message;
-    notification.classList.remove('hidden');
+        if (!instructions.trim()) {
+            alert('Please add assignment instructions.');
+            return false;
+        }
 
-    setTimeout(() => {
-        notification.classList.add('hidden');
-    }, 3000);
-}
+        return true;
+    }
+
+    function previewAssignment() {
+        alert('Assignment preview would open in a new window');
+    }
+
+    function showNotification(message) {
+        const notification = document.getElementById('successNotification');
+        document.getElementById('notificationMessage').textContent = message;
+        notification.classList.remove('hidden');
+
+        setTimeout(() => {
+            notification.classList.add('hidden');
+        }, 3000);
+    }
 </script>
 @endsection

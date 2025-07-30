@@ -1,29 +1,29 @@
 <!-- Enhanced Responsive Notification Popup Component -->
-<div id="notification-popup" class="notification-popup hidden fixed top-4 right-4 md:top-6 md:right-6 z-50 max-w-sm w-full mx-4 md:mx-0">
-    <div class="notification-content bg-white rounded-xl shadow-2xl border border-gray-100 p-4 transform transition-all duration-300 ease-out">
+<div id="notification-popup" class="fixed z-50 hidden w-full max-w-sm mx-4 notification-popup top-4 right-4 md:top-6 md:right-6 md:mx-0">
+    <div class="p-4 transition-all duration-300 ease-out transform bg-white border border-gray-100 shadow-2xl notification-content rounded-xl">
         <div class="flex items-start">
-            <div class="notification-icon flex-shrink-0">
-                <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                    <i class="fas fa-info-circle text-blue-600 text-sm"></i>
+            <div class="flex-shrink-0 notification-icon">
+                <div class="flex items-center justify-center w-8 h-8 bg-blue-100 rounded-full">
+                    <i class="text-sm text-blue-600 fas fa-info-circle"></i>
                 </div>
             </div>
-            <div class="notification-body ml-3 flex-1 min-w-0">
-                <p class="notification-message text-sm font-semibold text-gray-900 truncate">
+            <div class="flex-1 min-w-0 ml-3 notification-body">
+                <p class="text-sm font-semibold text-gray-900 truncate notification-message">
                     Notification message will appear here
                 </p>
-                <p class="notification-time text-xs text-gray-500 mt-1">
+                <p class="mt-1 text-xs text-gray-500 notification-time">
                     Just now
                 </p>
             </div>
-            <button class="notification-close flex-shrink-0 ml-3 p-1 rounded-full hover:bg-gray-100 transition-colors duration-200">
-                <i class="fas fa-times text-gray-400 hover:text-gray-600 text-xs"></i>
+            <button class="flex-shrink-0 p-1 ml-3 transition-colors duration-200 rounded-full notification-close hover:bg-gray-100">
+                <i class="text-xs text-gray-400 fas fa-times hover:text-gray-600"></i>
             </button>
         </div>
     </div>
 </div>
 
 <!-- Enhanced Toast Notification Container -->
-<div id="toast-container" class="fixed top-4 right-4 md:top-6 md:right-6 z-50 space-y-3 max-w-sm w-full mx-4 md:mx-0">
+<div id="toast-container" class="fixed z-50 w-full max-w-sm mx-4 space-y-3 top-4 right-4 md:top-6 md:right-6 md:mx-0">
     <!-- Toast notifications will be dynamically inserted here -->
 </div>
 
@@ -188,10 +188,10 @@
                 <div class="flex-shrink-0">
                     <i class="fas ${icons[type] || icons.info} text-lg"></i>
                 </div>
-                <div class="ml-3 flex-1">
+                <div class="flex-1 ml-3">
                     <p class="text-sm font-medium">${message}</p>
                 </div>
-                <button class="toast-close flex-shrink-0 ml-3 hover:opacity-75">
+                <button class="flex-shrink-0 ml-3 toast-close hover:opacity-75">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
@@ -294,25 +294,25 @@
     // Handle Laravel session flash messages
     document.addEventListener('DOMContentLoaded', function() {
         @if(session('success'))
-        showSuccessNotification(@json(session('success')));
+            showSuccessNotification({!! json_encode(session('success')) !!});
         @endif
 
         @if(session('error'))
-        showErrorNotification(@json(session('error')));
+            showErrorNotification({!! json_encode(session('error')) !!});
         @endif
 
         @if(session('warning'))
-        showWarningNotification(@json(session('warning')));
+            showWarningNotification({!! json_encode(session('warning')) !!});
         @endif
 
         @if(session('info'))
-        showInfoNotification(@json(session('info')));
+            showInfoNotification({!! json_encode(session('info')) !!});
         @endif
 
-        @if($errors - > any())
-        @foreach($errors - > all() as $error)
-        showErrorNotification(@json($error));
-        @endforeach
+        @if($errors->any())
+            @foreach($errors->all() as $error)
+                showErrorNotification({!! json_encode($error) !!});
+            @endforeach
         @endif
     });
 

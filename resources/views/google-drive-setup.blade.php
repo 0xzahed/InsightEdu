@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
+
 <body class="bg-gray-50 min-h-screen">
     <div class="max-w-4xl mx-auto px-4 py-8">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
@@ -32,8 +34,8 @@
                 </div>
 
                 <div class="text-center">
-                    <a href="{{ route('google.authorize') }}" 
-                       class="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                    <a href="{{ route('google.authorize') }}"
+                        class="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors">
                         <i class="fab fa-google mr-3"></i>
                         Authorize Google Drive
                     </a>
@@ -67,12 +69,12 @@
                         <i class="fas fa-check-circle mr-2"></i>Integration Ready!
                     </h3>
                     <p class="text-green-800">
-                        Google Drive is configured and ready to use. Course materials will be automatically 
+                        Google Drive is configured and ready to use. Course materials will be automatically
                         organized in folders named "[Course Code] - [Course Title]".
                     </p>
                     <div class="mt-4">
-                        <a href="{{ route('courses.index') }}" 
-                           class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <a href="{{ route('courses.manage') }}"
+                            class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
                             <i class="fas fa-arrow-left mr-2"></i>
                             Back to Courses
                         </a>
@@ -119,4 +121,5 @@
         </div>
     </div>
 </body>
+
 </html>

@@ -65,15 +65,14 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* Enhanced Card Hover Effects */
+        /* Reduced Card Hover Effects */
         .card-hover {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            will-change: transform;
+            transition: all 0.2s ease;
         }
 
         .card-hover:hover {
-            transform: translateY(-8px) scale(1.02);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.08);
         }
 
         /* Better Progress Bar */
@@ -199,13 +198,37 @@
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
             overflow-y: auto;
             overflow-x: hidden;
+            /* Enhanced scrolling for mobile */
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: #d1d5db #f9fafb;
+        }
+
+        /* Custom scrollbar for webkit browsers */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: #f9fafb;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 3px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
         }
 
         @media (max-width: 1024px) {
             .sidebar {
-                position: absolute;
+                position: fixed;
                 transition: transform 0.3s ease-in-out;
-                z-index: 30;
+                z-index: 40;
+                /* Improved mobile scrolling */
+                touch-action: pan-y;
             }
 
             .sidebar.-translate-x-full {
@@ -214,6 +237,24 @@
 
             .sidebar:not(.-translate-x-full) {
                 transform: translateX(0);
+            }
+        }
+
+        /* Mobile overlay */
+        @media (max-width: 1024px) {
+            .sidebar-overlay {
+                position: fixed;
+                inset: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 30;
+                opacity: 0;
+                visibility: hidden;
+                transition: opacity 0.3s ease, visibility 0.3s ease;
+            }
+
+            .sidebar-overlay.active {
+                opacity: 1;
+                visibility: visible;
             }
         }
 
@@ -286,7 +327,7 @@
     @include('components.sidebar')
 
     <!-- Sidebar Overlay (Mobile) -->
-    <div id="sidebarOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-20 hidden lg:hidden"></div>
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
     <!-- Main Content -->
     <div class="main-content lg:ml-64 pt-16 min-h-screen">

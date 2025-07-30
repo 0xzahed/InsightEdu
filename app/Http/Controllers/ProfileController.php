@@ -290,4 +290,55 @@ class ProfileController extends Controller
             return redirect()->back()->with('error', 'Failed to update course settings. Please try again.');
         }
     }
+
+    /**
+     * Update student ID (limited to 2 updates)
+     */
+    public function updateStudentId(Request $request)
+    {
+        $user = Auth::user();
+
+        // Only students can update student ID
+        if ($user->role !== 'student') {
+            return redirect()->back()->with('error', 'Only students can update student ID.');
+        }
+
+        // Check if user has exceeded update limit
+        if ($user->student_id_update_count >= 2) {
+            return redirect()->back()->with('error', 'You have reached the maximum limit of 2 student ID updates.');
+        }
+
+        $request->validate([
+            'user_id' => 'required|string|max:50|unique:users,user_id,' . $user->id,
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // Update student ID and increment counter
+            $user->user_id = $request->user_id;
+            $user->student_id_update_count = $user->student_id_update_count + 1;
+            $user->save();
+
+            DB::commit();
+
+            $remainingUpdates = 2 - $user->student_id_update_count;
+            $message = "Student ID updated successfully! You have {$remainingUpdates} updates remaining.";
+
+            Log::info('Student ID updated', [
+                'user_id' => $user->id,
+                'new_student_id' => $request->user_id,
+                'update_count' => $user->student_id_update_count
+            ]);
+
+            return redirect()->back()->with('success', $message);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Student ID update failed', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage()
+            ]);
+            return redirect()->back()->with('error', 'Failed to update student ID. Please try again.');
+        }
+    }
 }

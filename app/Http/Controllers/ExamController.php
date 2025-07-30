@@ -15,25 +15,25 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         try {
             if ($user->role === 'instructor') {
                 $exams = Exam::where('instructor_id', $user->id)
                     ->with('course')
                     ->orderBy('created_at', 'desc')
                     ->paginate(10);
-                    
+
                 // Calculate stats for instructor
                 $totalExams = Exam::where('instructor_id', $user->id)->count();
                 $activeExams = Exam::where('instructor_id', $user->id)
                     ->where('status', 'published')
-                    ->where(function($query) {
+                    ->where(function ($query) {
                         $query->whereNull('start_datetime')
-                              ->orWhere('start_datetime', '<=', now());
+                            ->orWhere('start_datetime', '<=', now());
                     })
-                    ->where(function($query) {
+                    ->where(function ($query) {
                         $query->whereNull('end_datetime')
-                              ->orWhere('end_datetime', '>=', now());
+                            ->orWhere('end_datetime', '>=', now());
                     })
                     ->count();
                 $draftExams = Exam::where('instructor_id', $user->id)
@@ -49,7 +49,7 @@ class ExamController extends Controller
                     ->where('status', 'published')
                     ->orderBy('start_datetime', 'asc')
                     ->paginate(10);
-                    
+
                 // Calculate stats for student
                 $courseIds = $user->courses()->pluck('courses.id');
                 $totalExams = Exam::whereIn('course_id', $courseIds)
@@ -57,13 +57,13 @@ class ExamController extends Controller
                     ->count();
                 $activeExams = Exam::whereIn('course_id', $courseIds)
                     ->where('status', 'published')
-                    ->where(function($query) {
+                    ->where(function ($query) {
                         $query->whereNull('start_datetime')
-                              ->orWhere('start_datetime', '<=', now());
+                            ->orWhere('start_datetime', '<=', now());
                     })
-                    ->where(function($query) {
+                    ->where(function ($query) {
                         $query->whereNull('end_datetime')
-                              ->orWhere('end_datetime', '>=', now());
+                            ->orWhere('end_datetime', '>=', now());
                     })
                     ->count();
                 $draftExams = 0; // Students don't see drafts
@@ -72,7 +72,7 @@ class ExamController extends Controller
                     ->where('end_datetime', '<', now())
                     ->count();
             }
-            
+
             $stats = [
                 'total' => $totalExams,
                 'active' => $activeExams,
@@ -85,14 +85,14 @@ class ExamController extends Controller
             $stats = ['total' => 0, 'active' => 0, 'drafts' => 0, 'completed' => 0];
         }
 
-        return view('exams.index', compact('exams', 'stats'));
+        return view('exams.index-new', compact('exams', 'stats'));
     }
 
     public function create()
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Only instructors can create exams
         if ($user->role !== 'instructor') {
             return redirect()->route('student.dashboard')
@@ -109,7 +109,7 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor') {
             return redirect()->route('student.dashboard')
                 ->with('error', 'Only instructors can create exams.');
@@ -157,8 +157,8 @@ class ExamController extends Controller
 
         $exam = Exam::create($validated);
 
-        $message = $validated['status'] === 'published' 
-            ? 'Exam created and published successfully!' 
+        $message = $validated['status'] === 'published'
+            ? 'Exam created and published successfully!'
             : 'Exam saved as draft successfully!';
 
         return redirect()->route('exams.index')->with('success', $message);
@@ -168,7 +168,7 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Check if user has access to this exam
         if ($user->role === 'instructor') {
             if ($exam->instructor_id !== $user->id) {
@@ -179,21 +179,21 @@ class ExamController extends Controller
             if (!$user->courses()->where('courses.id', $exam->course_id)->exists()) {
                 abort(403, 'You are not enrolled in this course.');
             }
-            
+
             // Check if exam is published
             if ($exam->status !== 'published') {
                 abort(404, 'Exam not found.');
             }
         }
 
-        return view('exams.show', compact('exam'));
+        return view('exams.show-new', compact('exam'));
     }
 
     public function edit(Exam $exam)
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $exam->instructor_id !== $user->id) {
             abort(403, 'You do not have permission to edit this exam.');
         }
@@ -207,7 +207,7 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $exam->instructor_id !== $user->id) {
             abort(403, 'You do not have permission to update this exam.');
         }
@@ -255,8 +255,8 @@ class ExamController extends Controller
 
         $exam->update($validated);
 
-        $message = isset($validated['status']) && $validated['status'] === 'published' 
-            ? 'Exam updated and published successfully!' 
+        $message = isset($validated['status']) && $validated['status'] === 'published'
+            ? 'Exam updated and published successfully!'
             : 'Exam updated successfully!';
 
         return redirect()->route('exams.index')->with('success', $message);
@@ -266,7 +266,7 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         if ($user->role !== 'instructor' || $exam->instructor_id !== $user->id) {
             abort(403, 'You do not have permission to delete this exam.');
         }
@@ -283,30 +283,30 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         // Only students can attempt exams
         if ($user->role !== 'student') {
             abort(403, 'Only students can attempt exams.');
         }
-        
+
         // Check if student is enrolled in the course
         if (!$user->courses()->where('courses.id', $exam->course_id)->exists()) {
             abort(403, 'You are not enrolled in this course.');
         }
-        
+
         // Check if exam is active
         if (!$exam->isActive()) {
             return redirect()->route('exams.index')->with('error', 'This exam is not currently available.');
         }
-        
+
         // Check if student already has an attempt
         $existingAttempt = $exam->attempts()->where('student_id', $user->id)->first();
-        
+
         if ($existingAttempt) {
             if ($existingAttempt->status === 'submitted') {
                 return redirect()->route('exams.result', $exam)->with('info', 'You have already submitted this exam.');
             }
-            
+
             // Continue existing attempt
             $attempt = $existingAttempt;
         } else {
@@ -317,13 +317,13 @@ class ExamController extends Controller
                 'status' => 'in_progress'
             ]);
         }
-        
+
         // Get exam questions (we'll need to create this later)
         $questions = $exam->questions()->get();
-        
+
         return view('exams.attempt', compact('exam', 'attempt', 'questions'));
     }
-    
+
     /**
      * Save student's answer for a question
      */
@@ -331,19 +331,19 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         $attempt = $exam->attempts()->where('student_id', $user->id)
             ->where('status', 'in_progress')
             ->firstOrFail();
-        
+
         $answers = $attempt->answers ?? [];
         $answers[$request->question_id] = $request->answer;
-        
+
         $attempt->update(['answers' => $answers]);
-        
+
         return response()->json(['success' => true]);
     }
-    
+
     /**
      * Submit the exam attempt
      */
@@ -351,27 +351,27 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         $attempt = $exam->attempts()->where('student_id', $user->id)
             ->where('status', 'in_progress')
             ->firstOrFail();
-        
+
         // Calculate time spent
         $timeSpent = now()->diffInSeconds($attempt->started_at);
-        
+
         // Calculate score (basic implementation - can be enhanced)
         $score = $this->calculateScore($exam, $attempt->answers ?? []);
-        
+
         $attempt->update([
             'submitted_at' => now(),
             'time_spent' => $timeSpent,
             'score' => $score,
             'status' => 'submitted'
         ]);
-        
+
         return redirect()->route('exams.result', $exam)->with('success', 'Exam submitted successfully!');
     }
-    
+
     /**
      * Show exam result
      */
@@ -379,14 +379,14 @@ class ExamController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        
+
         $attempt = $exam->attempts()->where('student_id', $user->id)
             ->where('status', 'submitted')
             ->firstOrFail();
-        
+
         return view('exams.result', compact('exam', 'attempt'));
     }
-    
+
     /**
      * Calculate exam score
      */
@@ -395,16 +395,35 @@ class ExamController extends Controller
         // Basic scoring - this can be enhanced based on question types
         $totalQuestions = $exam->questions()->count();
         $correctAnswers = 0;
-        
+
         foreach ($exam->questions as $question) {
             $studentAnswer = $answers[$question->id] ?? null;
             $correctAnswer = $question->correct_answer;
-            
+
             if ($studentAnswer === $correctAnswer) {
                 $correctAnswers++;
             }
         }
-        
+
         return $totalQuestions > 0 ? ($correctAnswers / $totalQuestions) * $exam->total_points : 0;
+    }
+
+    /**
+     * Show exam attempts for instructor
+     */
+    public function attempts(Exam $exam)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        // Only instructor can view attempts
+        if ($user->role !== 'instructor' || $exam->instructor_id !== $user->id) {
+            return redirect()->route('exams.index')
+                ->with('error', 'You can only view attempts for your own exams.');
+        }
+
+        $attempts = $exam->attempts()->with('student')->latest()->paginate(20);
+
+        return view('exams.attempts', compact('exam', 'attempts'));
     }
 }

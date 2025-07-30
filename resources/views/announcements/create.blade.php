@@ -123,7 +123,7 @@
                     <i class="fas fa-home mr-3 text-lg"></i>
                     Dashboard
                 </a>
-                <a href="{{ route('courses.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
+                <a href="{{ route('courses.manage') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100 hover:text-gray-900">
                     <i class="fas fa-chalkboard-teacher mr-3 text-lg"></i>
                     My Courses
                 </a>

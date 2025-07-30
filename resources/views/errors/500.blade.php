@@ -203,7 +203,7 @@
                     While you wait, you can:
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <a href="{{ route('courses.index') }}" class="btn-hover bg-white bg-opacity-10 rounded-lg p-4 text-white hover:bg-opacity-20 transition-all duration-300">
+                    <a href="{{ route('courses.manage') }}" class="btn-hover bg-white bg-opacity-10 rounded-lg p-4 text-white hover:bg-opacity-20 transition-all duration-300">
                         <i class="fas fa-book text-xl mb-2 text-purple-300"></i>
                         <p class="text-sm font-medium">Browse Courses</p>
                     </a>

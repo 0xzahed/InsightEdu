@@ -3,7 +3,7 @@
 @section('title', 'Course Analytics - InsightEdu')
 
 @section('content')
-<div class="p-6">
+<div class="px-4 py-8 sm:px-6 lg:px-8">
     <!-- Page Header -->
     <div class="mb-8">
         <div class="flex items-center justify-between">
@@ -13,10 +13,12 @@
             </div>
             <div class="flex items-center space-x-4">
                 <select class="bg-white border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500">
-                    <option>All Courses</option>
-                    <option>Advanced Web Development</option>
-                    <option>Database Management</option>
-                    <option>Software Engineering</option>
+                    <option value="">All Courses</option>
+                    @if(isset($instructorCourses))
+                    @foreach($instructorCourses as $course)
+                    <option value="{{ $course->id }}">{{ $course->course_code }} - {{ $course->title }}</option>
+                    @endforeach
+                    @endif
                 </select>
                 <select class="bg-white border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500">
                     <option>Last 30 Days</option>
@@ -34,9 +36,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-600">Total Students</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ '1,247' }}</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ $analytics['totalStudents'] ?? 0 }}</p>
                     <p class="text-sm text-green-600 flex items-center mt-1">
-                        <i class="fas fa-arrow-up mr-1"></i>+12% from last month
+                        <i class="fas fa-arrow-up mr-1"></i>+{{ $analytics['studentGrowth'] ?? 0 }}% from last month
                     </p>
                 </div>
                 <div class="bg-blue-100 rounded-full p-3">
@@ -48,10 +50,10 @@
         <div class="bg-white rounded-lg shadow card-hover p-6 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600">Course Completion</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ '87%' }}</p>
+                    <p class="text-sm font-medium text-gray-600">Assignment Submissions</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ $analytics['totalSubmissions'] ?? 0 }}</p>
                     <p class="text-sm text-green-600 flex items-center mt-1">
-                        <i class="fas fa-arrow-up mr-1"></i>+5% from last month
+                        <i class="fas fa-arrow-up mr-1"></i>+{{ $analytics['submissionGrowth'] ?? 0 }}% from last month
                     </p>
                 </div>
                 <div class="bg-green-100 rounded-full p-3">
@@ -64,9 +66,9 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm font-medium text-gray-600">Avg. Grade</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ 'B+' }}</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ $analytics['averageGrade'] ?? 'N/A' }}</p>
                     <p class="text-sm text-green-600 flex items-center mt-1">
-                        <i class="fas fa-arrow-up mr-1"></i>+0.3 from last month
+                        <i class="fas fa-arrow-up mr-1"></i>+{{ $analytics['gradeImprovement'] ?? 0 }} from last month
                     </p>
                 </div>
                 <div class="bg-yellow-100 rounded-full p-3">
@@ -78,10 +80,10 @@
         <div class="bg-white rounded-lg shadow card-hover p-6 border-l-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-600">Engagement Score</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ '94%' }}</p>
+                    <p class="text-sm font-medium text-gray-600">Active Courses</p>
+                    <p class="text-3xl font-bold text-gray-900">{{ $analytics['activeCourses'] ?? 0 }}</p>
                     <p class="text-sm text-green-600 flex items-center mt-1">
-                        <i class="fas fa-arrow-up mr-1"></i>+8% from last month
+                        <i class="fas fa-arrow-up mr-1"></i>+{{ $analytics['courseGrowth'] ?? 0 }} this semester
                     </p>
                 </div>
                 <div class="bg-purple-100 rounded-full p-3">

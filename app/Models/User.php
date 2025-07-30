@@ -30,6 +30,10 @@ class User extends Authenticatable
         'password',
         'role',
         'user_id',
+        'student_id_update_count',
+        'google_id',
+        'github_id',
+        'github_username',
         'phone',
         'department',
         'bio',
@@ -117,5 +121,13 @@ class User extends Authenticatable
     public function examAttempts(): HasMany
     {
         return $this->hasMany(ExamAttempt::class, 'student_id');
+    }
+
+    /**
+     * Get enrolled courses for students
+     */
+    public function enrolledCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id');
     }
 }

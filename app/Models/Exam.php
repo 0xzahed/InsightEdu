@@ -92,7 +92,7 @@ class Exam extends Model
         }
 
         $now = now();
-        
+
         if ($this->start_datetime && $now->lt($this->start_datetime)) {
             return false;
         }
@@ -172,11 +172,11 @@ class Exam extends Model
         return $query->published()
             ->where(function ($q) {
                 $q->whereNull('start_datetime')
-                  ->orWhere('start_datetime', '<=', now());
+                    ->orWhere('start_datetime', '<=', now());
             })
             ->where(function ($q) {
                 $q->whereNull('end_datetime')
-                  ->orWhere('end_datetime', '>=', now());
+                    ->orWhere('end_datetime', '>=', now());
             });
     }
 
@@ -187,5 +187,30 @@ class Exam extends Model
     {
         return $query->published()
             ->where('end_datetime', '<', now());
+    }
+
+    /**
+     * Get exam attempt for a specific student.
+     */
+    public function getAttemptForStudent($studentId)
+    {
+        return $this->attempts()->where('student_id', $studentId)->latest()->first();
+    }
+
+    /**
+     * Check if a student has completed this exam.
+     */
+    public function isCompletedByStudent($studentId): bool
+    {
+        $attempt = $this->getAttemptForStudent($studentId);
+        return $attempt && $attempt->is_submitted;
+    }
+
+    /**
+     * Get the total marks for this exam.
+     */
+    public function getTotalMarksAttribute()
+    {
+        return $this->total_points ?? $this->questions->sum('points') ?? 100;
     }
 }

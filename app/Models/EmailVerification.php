@@ -10,6 +10,7 @@ class EmailVerification extends Model
     protected $fillable = [
         'email',
         'otp',
+        'token', // Add token field for link-based verification
         'expires_at',
         'is_verified'
     ];
@@ -44,5 +45,39 @@ class EmailVerification extends Model
             'expires_at' => Carbon::now()->addMinutes(10), // 10 minutes expiry
             'is_verified' => false
         ]);
+    }
+
+    public static function generateToken($email)
+    {
+        // Delete old tokens for this email
+        self::where('email', $email)->delete();
+
+        // Generate secure verification token
+        $token = bin2hex(random_bytes(32));
+
+        // Create new token record
+        return self::create([
+            'email' => $email,
+            'token' => $token,
+            'expires_at' => Carbon::now()->addHours(24), // 24 hours expiry for links
+            'is_verified' => false
+        ]);
+    }
+
+    public static function verifyToken($token)
+    {
+        $verification = self::where('token', $token)
+            ->where('is_used', false)
+            ->first();
+
+        if (!$verification || $verification->isExpired()) {
+            return false;
+        }
+
+        $verification->update([
+            'is_verified' => true,
+            'is_used' => true
+        ]);
+        return $verification->email;
     }
 }

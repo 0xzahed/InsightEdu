@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,8 +25,23 @@ class Course extends Model
         'prerequisites',
         'enrolled_students',
         'google_drive_folder_id',
-        'google_drive_folder_link'
+        'google_drive_folder_link',
+        'password'
     ];
+
+    protected $appends = ['students_count', 'course_code'];
+
+    // Accessor for students count
+    public function getStudentsCountAttribute()
+    {
+        return $this->students()->count();
+    }
+
+    // Accessor for course code (fallback if 'code' doesn't exist)
+    public function getCourseCodeAttribute()
+    {
+        return $this->code ?? $this->title;
+    }
 
     public function students(): BelongsToMany
     {

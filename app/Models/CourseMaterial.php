@@ -19,11 +19,17 @@ class CourseMaterial extends Model
         'google_drive_id',
         'storage_type',
         'file_path',
-        'is_public'
+        'is_public',
+        'is_private',
+        'section',
+        'type',
+        'content',
+        'url'
     ];
 
     protected $casts = [
         'is_public' => 'boolean',
+        'is_private' => 'boolean',
         'file_size' => 'integer',
     ];
 
@@ -50,11 +56,11 @@ class CourseMaterial extends Model
     {
         $bytes = $this->file_size;
         $units = ['B', 'KB', 'MB', 'GB'];
-        
+
         for ($i = 0; $bytes > 1024; $i++) {
             $bytes /= 1024;
         }
-        
+
         return round($bytes, 2) . ' ' . $units[$i];
     }
 
@@ -66,7 +72,7 @@ class CourseMaterial extends Model
         if ($this->storage_type === 'google_drive') {
             return route('materials.download.google', $this->id);
         }
-        
+
         return route('materials.download.local', $this->id);
     }
 }

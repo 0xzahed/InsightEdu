@@ -2,30 +2,92 @@
 <script>
     document.addEventListener('DOMContentLoaded', function() {
 
-        // Mobile Sidebar Toggle
+        // Enhanced Mobile Sidebar Toggle
         const sidebar = document.getElementById('sidebar');
         const sidebarToggle = document.getElementById('sidebarToggle');
+        const closeSidebar = document.getElementById('closeSidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
 
-        if (sidebarToggle && sidebar) {
-            sidebarToggle.addEventListener('click', () => {
-                sidebar.classList.toggle('-translate-x-full');
+        function openSidebar() {
+            if (sidebar) {
+                sidebar.classList.remove('-translate-x-full');
+                if (sidebarOverlay) sidebarOverlay.classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Prevent background scroll
+            }
+        }
+
+        function closeSidebarFunc() {
+            if (sidebar) {
+                sidebar.classList.add('-translate-x-full');
+                if (sidebarOverlay) sidebarOverlay.classList.add('hidden');
+                document.body.style.overflow = ''; // Restore background scroll
+            }
+        }
+
+        // Toggle sidebar
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (sidebar.classList.contains('-translate-x-full')) {
+                    openSidebar();
+                } else {
+                    closeSidebarFunc();
+                }
             });
+        }
 
-            // Close sidebar on outside click (mobile only)
-            document.addEventListener('click', (e) => {
-                if (!sidebar.contains(e.target) && !sidebarToggle.contains(e.target)) {
-                    if (window.innerWidth < 1024) {
-                        sidebar.classList.add('-translate-x-full');
-                    }
+        // Close sidebar with close button
+        if (closeSidebar) {
+            closeSidebar.addEventListener('click', closeSidebarFunc);
+        }
+
+        // Close sidebar with overlay click
+        if (sidebarOverlay) {
+            sidebarOverlay.addEventListener('click', closeSidebarFunc);
+        }
+
+        // Close sidebar on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && window.innerWidth < 1024) {
+                closeSidebarFunc();
+            }
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebar.classList.remove('-translate-x-full');
+                if (sidebarOverlay) sidebarOverlay.classList.add('hidden');
+                document.body.style.overflow = '';
+            } else {
+                closeSidebarFunc();
+            }
+        });
+
+        // Prevent scrolling issues on mobile
+        if (sidebar) {
+            sidebar.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    sidebar.dataset.startY = touch.clientY;
                 }
             });
 
-            // Handle window resize
-            window.addEventListener('resize', () => {
-                if (window.innerWidth >= 1024) {
-                    sidebar.classList.remove('-translate-x-full');
-                } else {
-                    sidebar.classList.add('-translate-x-full');
+            sidebar.addEventListener('touchmove', function(e) {
+                if (e.touches.length === 1) {
+                    const touch = e.touches[0];
+                    const startY = parseFloat(sidebar.dataset.startY || 0);
+                    const deltaY = touch.clientY - startY;
+
+                    // Allow scrolling within sidebar content
+                    const scrollTop = sidebar.scrollTop;
+                    const scrollHeight = sidebar.scrollHeight;
+                    const clientHeight = sidebar.clientHeight;
+
+                    if ((deltaY > 0 && scrollTop === 0) ||
+                        (deltaY < 0 && scrollTop + clientHeight >= scrollHeight)) {
+                        e.preventDefault(); // Prevent overscroll
+                    }
                 }
             });
         }

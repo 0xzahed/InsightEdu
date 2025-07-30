@@ -39,7 +39,7 @@
                 <!-- Back Button & Logo -->
                 <div class="flex items-center">
                     @if(Auth::user()->role === 'instructor')
-                    <a href="{{ route('courses.index') }}" class="p-2 rounded-md text-gray-600 hover:text-indigo-600 hover:bg-gray-100 mr-4">
+                    <a href="{{ route('courses.manage') }}" class="p-2 rounded-md text-gray-600 hover:text-indigo-600 hover:bg-gray-100 mr-4">
                         <i class="fas fa-arrow-left text-xl"></i>
                     </a>
                     @else

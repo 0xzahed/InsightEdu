@@ -69,14 +69,14 @@
         <div class="mb-8">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center space-x-4">
-                    <a href="{{ route('assignments.index') }}" class="inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors">
+                    <a href="{{ route('assignments.index') }}" class="inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors duration-200">
                         <i class="fas fa-arrow-left mr-2"></i>
                         Back to Assignments
                     </a>
                 </div>
                 @if(auth()->user()->role === 'instructor' && $assignment->instructor_id === auth()->id())
                 <div class="flex items-center space-x-3">
-                    <a href="{{ route('assignments.edit', $assignment) }}" class="inline-flex items-center px-4 py-2 bg-yellow-600 text-white font-medium rounded-lg hover:bg-yellow-700 transition-colors">
+                    <a href="{{ route('assignments.edit', $assignment) }}" class="inline-flex items-center px-4 py-2 bg-yellow-600 text-white font-medium rounded-lg hover:bg-yellow-700 transition-colors duration-200">
                         <i class="fas fa-edit mr-2"></i>
                         Edit Assignment
                     </a>

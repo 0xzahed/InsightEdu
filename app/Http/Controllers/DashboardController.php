@@ -18,25 +18,35 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'instructor') {
-            return redirect()->route('instructor.dashboard');
+            return redirect()->route('instructor.dashboard')->withInput()->with(session()->all());
         } else {
-            return redirect()->route('student.dashboard');
+            return redirect()->route('student.dashboard')->withInput()->with(session()->all());
         }
     }
 
-    public function student()
+    /**
+     * Student dashboard
+     */
+    public function studentDashboard()
     {
-        /** @var \App\Models\User $user */
         $user = Auth::user();
-        $courses = $user->coursesAsStudent()->with('instructor')->get();
-        $assignments = \App\Models\Assignment::whereIn('course_id', $courses->pluck('id'))
+
+        // Get student's enrolled courses
+        $courses = Course::whereHas('students', function ($query) use ($user) {
+            $query->where('course_student.student_id', $user->id);
+        })->with(['assignments', 'instructor'])->get();
+
+        $enrolledCourses = $courses->count();
+
+        // Get assignments for enrolled courses
+        $assignments = Assignment::whereIn('course_id', $courses->pluck('id'))
             ->where('due_date', '>=', now())
             ->orderBy('due_date')->get();
         $pendingAssignments = $assignments->count();
 
         // Get recent announcements for enrolled courses
         $announcements = Announcement::whereHas('course.students', function ($query) use ($user) {
-            $query->where('course_student.student_id', $user->id);
+            $query->where('users.id', $user->id);
         })->with(['course', 'instructor'])->orderBy('created_at', 'desc')->limit(5)->get();
 
         // Dynamic exams from database (if Exam model exists)
@@ -149,16 +159,13 @@ class DashboardController extends Controller
 
         $response = response()->view('dashboard.instructor', [
             'user' => $user,
-            'courses' => $coursesArr,
-            'assignments' => $assignmentsArr,
-            'activeCourses' => $activeCourses,
+            'courses' => $courses, // Pass the original courses collection
+            'pendingAssignments' => $assignments, // Pass pending assignments
             'totalStudents' => $totalStudents,
-            'pendingAssignments' => $pendingAssignments,
-            'todaysClasses' => $todaysClasses,
-            'currentSemester' => $currentSemester,
-            'schedule' => $schedule,
-            'activities' => $activities,
-            'quickActions' => $quickActions,
+            'pendingGrades' => $pendingAssignments,
+            'todayClasses' => $todaysClasses,
+            'todaySchedule' => $schedule,
+            'recentActivities' => $activities,
             'announcements' => $announcements,
         ]);
 
@@ -210,8 +217,8 @@ class DashboardController extends Controller
         return $this->instructor();
     }
 
-    public function studentDashboard()
+    public function student()
     {
-        return $this->student();
+        return $this->studentDashboard();
     }
 }
