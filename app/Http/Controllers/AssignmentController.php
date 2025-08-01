@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
+use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -122,6 +123,16 @@ class AssignmentController extends Controller
             }
         }
 
+        // Set default values for optional fields
+        $requestData['grading_type'] = $requestData['grading_type'] ?? 'points';
+        $requestData['grade_display'] = $requestData['grade_display'] ?? 'immediately';
+        $requestData['assign_to'] = $requestData['assign_to'] ?? 'all';
+        $requestData['max_attempts'] = $requestData['max_attempts'] ?? 1;
+
+        // Set default values for marks and file size (not shown in frontend)
+        $requestData['marks'] = $requestData['marks'] ?? 100;
+        $requestData['max_file_size_mb'] = $requestData['max_file_size_mb'] ?? 10;
+
         $validator = Validator::make($requestData, [
             'title' => 'required|string|max:255',
             'short_description' => 'nullable|string|max:500',
@@ -129,15 +140,15 @@ class AssignmentController extends Controller
             'assignment_type' => 'required|string|in:homework,project,quiz,exam,lab,presentation',
             'assign_date' => 'required|date',
             'due_date' => 'required|date|after:assign_date',
-            'points' => 'required|integer|min:1|max:1000',
+            'marks' => 'nullable|integer|min:1|max:1000',
             'late_penalty_per_day' => 'nullable|integer|min:0|max:100',
             'instructions' => 'required|string',
             'submission_type' => 'required|string|in:file,text,both,url',
             'max_file_size_mb' => 'nullable|integer|min:1|max:100',
             'allowed_file_types' => 'nullable|array',
-            'grading_type' => 'required|string|in:points,percentage,letter,rubric',
-            'grade_display' => 'required|string|in:immediately,after_due,manual',
-            'assign_to' => 'required|string|in:all,groups,individuals',
+            'grading_type' => 'nullable|string|in:points,percentage,letter',
+            'grade_display' => 'nullable|string|in:immediately,after_due,manual',
+            'assign_to' => 'nullable|string|in:all,groups,individuals',
             'access_password' => 'nullable|string|max:255',
             'max_attempts' => 'nullable|integer|min:1|max:10',
             'allow_late_submission' => 'boolean',
@@ -175,8 +186,36 @@ class AssignmentController extends Controller
         }
 
         try {
-            $assignmentData = $requestData;
-            $assignmentData['instructor_id'] = $user->id;
+            // Clean assignment data - ensure no points field exists
+            $assignmentData = [
+                'title' => $requestData['title'],
+                'short_description' => $requestData['short_description'] ?? null,
+                'course_id' => $requestData['course_id'],
+                'instructor_id' => $user->id,
+                'assignment_type' => $requestData['assignment_type'],
+                'assign_date' => $requestData['assign_date'],
+                'due_date' => $requestData['due_date'],
+                'marks' => $requestData['marks'] ?? 100, // Default 100 marks
+                'instructions' => $requestData['instructions'],
+                'submission_type' => $requestData['submission_type'],
+                'max_file_size_mb' => $requestData['max_file_size_mb'] ?? 10, // Default 10MB
+                'allowed_file_types' => $requestData['allowed_file_types'] ?? ['pdf', 'doc', 'docx'],
+                'grading_type' => $requestData['grading_type'] ?? 'points',
+                'grade_display' => $requestData['grade_display'] ?? 'immediately',
+                'assign_to' => $requestData['assign_to'] ?? 'all',
+                'max_attempts' => $requestData['max_attempts'] ?? 1,
+                'allow_late_submission' => $requestData['allow_late_submission'] ?? false,
+                'notify_on_assign' => $requestData['notify_on_assign'] ?? false,
+                'send_reminders' => $requestData['send_reminders'] ?? false,
+                'limit_attempts' => $requestData['limit_attempts'] ?? false,
+                'notify_on_submission' => $requestData['notify_on_submission'] ?? false,
+                'notify_late_submission' => $requestData['notify_late_submission'] ?? false,
+                'status' => $request->action === 'publish' ? 'published' : 'draft'
+            ];
+
+            if ($assignmentData['status'] === 'published') {
+                $assignmentData['published_at'] = now();
+            }
 
             if ($request->has('rubric_criteria')) {
                 $assignmentData['rubric_criteria'] = $request->rubric_criteria;
@@ -186,14 +225,86 @@ class AssignmentController extends Controller
                 $assignmentData['reminder_schedule'] = $request->reminder_schedule;
             }
 
-            // Set status
-            $assignmentData['status'] = $request->action === 'publish' ? 'published' : 'draft';
-
-            if ($assignmentData['status'] === 'published') {
-                $assignmentData['published_at'] = now();
-            }
+            // Debug: Log the assignment data
+            Log::info('Assignment data before create:', $assignmentData);
 
             $assignment = Assignment::create($assignmentData);
+
+            // Handle instructor file uploads with local storage
+            if ($request->hasFile('instructor_files')) {
+                Log::info('Processing instructor files upload', [
+                    'files_count' => count($request->file('instructor_files')),
+                    'assignment_id' => $assignment->id
+                ]);
+
+                $uploadedFiles = [];
+                foreach ($request->file('instructor_files') as $file) {
+                    try {
+                        Log::info('Uploading instructor file', [
+                            'file_name' => $file->getClientOriginalName(),
+                            'file_size' => $file->getSize(),
+                            'assignment_title' => $assignment->title
+                        ]);
+
+                        // Always store locally as backup
+                        $originalName = $file->getClientOriginalName();
+                        $fileName = time() . '_' . $originalName;
+                        $localPath = $file->storeAs('assignment_files', $fileName, 'public');
+
+                        $fileInfo = [
+                            'name' => $originalName,
+                            'local_path' => $localPath,
+                            'local_url' => asset('storage/' . $localPath),
+                            'size' => $file->getSize(),
+                            'type' => $file->getMimeType()
+                        ];
+
+                        // Try Google Drive upload if credentials are available
+                        if (config('services.google.refresh_token') && config('services.google.refresh_token') !== 'your_refresh_token_here') {
+                            try {
+                                $driveResult = app(GoogleDriveService::class)->uploadInstructorAssignmentFile(
+                                    $file,
+                                    $assignment->title,
+                                    $course->course_code ?? $course->title
+                                );
+
+                                if ($driveResult['success']) {
+                                    $fileInfo['drive_id'] = $driveResult['file_id'];
+                                    $fileInfo['drive_link'] = "https://drive.google.com/file/d/{$driveResult['file_id']}/view";
+                                    Log::info('Google Drive upload successful', ['file_name' => $originalName]);
+                                }
+                            } catch (\Exception $driveError) {
+                                Log::warning('Google Drive upload failed, using local storage', [
+                                    'file_name' => $originalName,
+                                    'error' => $driveError->getMessage()
+                                ]);
+                            }
+                        }
+
+                        $uploadedFiles[] = $fileInfo;
+                    } catch (\Exception $e) {
+                        Log::error('Failed to upload instructor file', [
+                            'file' => $file->getClientOriginalName(),
+                            'error' => $e->getMessage(),
+                            'trace' => $e->getTraceAsString()
+                        ]);
+                    }
+                }
+
+                Log::info('Final uploaded files array', [
+                    'uploaded_files' => $uploadedFiles,
+                    'count' => count($uploadedFiles)
+                ]);
+
+                if (!empty($uploadedFiles)) {
+                    $assignment->update(['instructor_files' => json_encode($uploadedFiles)]);
+                }
+            }
+
+            // Send notifications to enrolled students if assignment is published
+            if ($assignmentData['status'] === 'published') {
+                $this->notifyEnrolledStudents($assignment, $course);
+            }
 
             $message = $assignmentData['status'] === 'published'
                 ? 'Assignment published successfully!'
@@ -377,21 +488,32 @@ class AssignmentController extends Controller
         $user = Auth::user();
 
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            if (request()->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+            return redirect()->route('assignments.index')->with('error', 'Unauthorized to delete this assignment.');
         }
 
         try {
+            $assignmentTitle = $assignment->title;
             $assignment->delete();
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Assignment deleted successfully!'
-            ]);
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Assignment deleted successfully!'
+                ]);
+            }
+
+            return redirect()->route('assignments.index')->with('success', "Assignment '{$assignmentTitle}' deleted successfully!");
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to delete assignment: ' . $e->getMessage()
-            ], 500);
+            if (request()->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to delete assignment: ' . $e->getMessage()
+                ], 500);
+            }
+            return redirect()->route('assignments.index')->with('error', 'Failed to delete assignment: ' . $e->getMessage());
         }
     }
 
@@ -591,5 +713,51 @@ class AssignmentController extends Controller
 
         $fullPath = storage_path('app/public/' . $filePath);
         return response()->download($fullPath, $file['original_name']);
+    }
+
+    /**
+     * Send notifications to enrolled students when assignment is published
+     */
+    private function notifyEnrolledStudents($assignment, $course)
+    {
+        try {
+            // Get all enrolled students for this course
+            $enrolledStudents = \DB::table('course_enrollments')
+                ->join('users', 'course_enrollments.user_id', '=', 'users.id')
+                ->where('course_enrollments.course_id', $course->id)
+                ->where('users.role', 'student')
+                ->select('users.*')
+                ->get();
+
+            foreach ($enrolledStudents as $student) {
+                // Create notification record
+                \DB::table('notifications')->insert([
+                    'id' => \Str::uuid(),
+                    'type' => 'App\\Notifications\\AssignmentCreated',
+                    'notifiable_type' => 'App\\Models\\User',
+                    'notifiable_id' => $student->id,
+                    'data' => json_encode([
+                        'assignment_id' => $assignment->id,
+                        'assignment_title' => $assignment->title,
+                        'course_title' => $course->title,
+                        'instructor_name' => auth()->user()->name,
+                        'due_date' => $assignment->due_date,
+                        'message' => "New assignment '{$assignment->title}' has been created in {$course->title}"
+                    ]),
+                    'created_at' => now(),
+                    'updated_at' => now()
+                ]);
+            }
+
+            Log::info('Assignment notifications sent', [
+                'assignment_id' => $assignment->id,
+                'students_notified' => $enrolledStudents->count()
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to send assignment notifications', [
+                'assignment_id' => $assignment->id,
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 }

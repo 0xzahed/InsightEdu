@@ -8,9 +8,11 @@ use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\GoogleAuthController;
 
 // Include debug routes
 require __DIR__ . '/debug.php';
+require __DIR__ . '/test-assignment.php';
 
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
@@ -197,3 +199,7 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/student/dashboard', [DashboardController::class, 'studentDashboard'])->name('student.dashboard');
     Route::get('/student/gradebook', [GradeController::class, 'studentGradebook'])->name('student.gradebook');
 });
+
+// Google Drive OAuth routes (for admin setup only)
+Route::get('/google/auth', [GoogleAuthController::class, 'redirectToGoogle'])->name('google.auth');
+Route::get('/google/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('google.callback');

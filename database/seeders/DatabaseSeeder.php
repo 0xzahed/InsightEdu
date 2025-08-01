@@ -13,6 +13,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // No test data seeding - users will register through the application
+        // Create test users and data for development
+        $this->call([
+            UserSeeder::class,
+            CourseSeeder::class,
+            GradeSeeder::class,
+        ]);
     }
 }

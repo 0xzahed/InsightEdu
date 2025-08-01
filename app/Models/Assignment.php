@@ -20,7 +20,7 @@ class Assignment extends Model
         'assignment_type',
         'assign_date',
         'due_date',
-        'points',
+        'marks',
         'allow_late_submission',
         'late_penalty_per_day',
         'instructions',
@@ -40,7 +40,8 @@ class Assignment extends Model
         'notify_late_submission',
         'reminder_schedule',
         'status',
-        'published_at'
+        'published_at',
+        'instructor_files'
     ];
 
     protected $casts = [

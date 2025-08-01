@@ -16,7 +16,7 @@ class Grade extends Model
 
     protected $casts = [
         'grade' => 'decimal:2',
-        'max_grade' => 'decimal:2'
+        'max_points' => 'decimal:2'
     ];
 
     // Relationship with student

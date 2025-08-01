@@ -217,11 +217,14 @@ class GradeController extends Controller
         })->with(['assignments.submissions', 'instructor'])->get();
 
         // Get student's grades from database
-        $studentGrades = Grade::where('student_id', $user->id)
-            ->whereIn('course_id', $courses->pluck('id'))
-            ->with('course')
-            ->get()
-            ->groupBy('course_id');
+        $studentGrades = collect();
+        if ($courses->isNotEmpty()) {
+            $studentGrades = Grade::where('student_id', $user->id)
+                ->whereIn('course_id', $courses->pluck('id'))
+                ->with('course')
+                ->get()
+                ->groupBy('course_id');
+        }
 
         // Get all assignments from student's courses
         $assignments = collect();

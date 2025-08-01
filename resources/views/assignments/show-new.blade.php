@@ -67,6 +67,14 @@
                         <i class="fas fa-list"></i>
                         View Submissions ({{ $assignment->submissions->count() }})
                     </a>
+                    <form action="{{ route('assignments.destroy', $assignment) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this assignment? This action cannot be undone.')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
+                            <i class="fas fa-trash"></i>
+                            Delete Assignment
+                        </button>
+                    </form>
                 </div>
                 @endif
             </div>
@@ -130,6 +138,52 @@
                         <div class="text-gray-700 whitespace-pre-wrap">{{ $assignment->instructions }}</div>
                     </div>
                 </div>
+                @endif
+
+                <!-- Instructor Files -->
+                @if($assignment->instructor_files)
+                @php
+                $instructorFiles = is_string($assignment->instructor_files) ? json_decode($assignment->instructor_files, true) : $assignment->instructor_files;
+                @endphp
+                @if($instructorFiles && count($instructorFiles) > 0)
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-3">
+                        <i class="fas fa-paperclip text-gray-600 mr-2"></i>
+                        Assignment Files
+                    </h3>
+                    <div class="space-y-2">
+                        @foreach($instructorFiles as $file)
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-file text-blue-500"></i>
+                                <div>
+                                    <span class="font-medium text-gray-900">{{ $file['name'] ?? 'File' }}</span>
+                                    @if(isset($file['size']))
+                                    <span class="text-xs text-gray-500 ml-2">({{ number_format($file['size'] / 1024, 1) }} KB)</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                @if(isset($file['drive_link']))
+                                <a href="{{ $file['drive_link'] }}" target="_blank"
+                                    class="text-green-600 hover:text-green-800 font-medium transition-colors px-3 py-1 bg-green-50 rounded-md">
+                                    <i class="fab fa-google-drive mr-1"></i>
+                                    Drive
+                                </a>
+                                @endif
+                                @if(isset($file['local_url']))
+                                <a href="{{ $file['local_url'] }}" target="_blank"
+                                    class="text-blue-600 hover:text-blue-800 font-medium transition-colors px-3 py-1 bg-blue-50 rounded-md">
+                                    <i class="fas fa-download mr-1"></i>
+                                    Download
+                                </a>
+                                @endif
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
                 @endif
             </div>
 

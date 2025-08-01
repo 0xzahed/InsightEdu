@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Google Drive API Setup Guide</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .step {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+
+        .success {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+
+        code {
+            background: #f8f9fa;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔧 Google Drive API Setup Guide</h1>
+
+    <div class="warning step">
+        <h3>⚠️ Current Status</h3>
+        <p>Your system is currently using <strong>local file storage</strong>. Files will be saved in
+            <code>storage/app/public/assignment_files/</code> and will work perfectly without Google Drive.</p>
+    </div>
+
+    <div class="success step">
+        <h3>✅ Quick Test</h3>
+        <p>To test the current file upload system:</p>
+        <ol>
+            <li>Login as instructor</li>
+            <li>Create a new assignment</li>
+            <li>Upload files</li>
+            <li>View as student to see files</li>
+        </ol>
+    </div>
+
+    <h2>📋 Google Drive Setup (Optional)</h2>
+
+    <div class="step">
+        <h3>Step 1: Google Cloud Console</h3>
+        <ol>
+            <li>Go to <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+            <li>Create new project or select existing one</li>
+            <li>Enable Google Drive API from Library</li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h3>Step 2: OAuth Consent Screen</h3>
+        <p><strong>If you don't see "External" option:</strong></p>
+        <ul>
+            <li>Use a personal Gmail account (not company email)</li>
+            <li>Or select "Internal" if using Google Workspace</li>
+            <li>Fill required fields and add your email as test user</li>
+        </ul>
+    </div>
+
+    <div class="step">
+        <h3>Step 3: Create Credentials</h3>
+        <ol>
+            <li>Go to APIs & Services > Credentials</li>
+            <li>Click "Create Credentials" > "OAuth client ID"</li>
+            <li>Select "Web application"</li>
+            <li>Add redirect URI: <code>http://127.0.0.1:8000/google/callback</code></li>
+            <li>Copy Client ID and Client Secret</li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h3>Step 4: Get Refresh Token</h3>
+        <ol>
+            <li>Update your .env file with credentials</li>
+            <li>Visit: <a href="http://127.0.0.1:8000/google/auth" target="_blank">http://127.0.0.1:8000/google/auth</a>
+            </li>
+            <li>Complete authorization</li>
+            <li>Copy refresh token to .env file</li>
+        </ol>
+    </div>
+
+    <div class="step">
+        <h3>Step 5: Environment Variables</h3>
+        <pre>
+GOOGLE_CLIENT_ID=your_client_id_here
+GOOGLE_CLIENT_SECRET=your_client_secret_here
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8000/google/callback
+GOOGLE_REFRESH_TOKEN=your_refresh_token_here
+GOOGLE_DRIVE_FOLDER_ID=your_folder_id_here
+        </pre>
+    </div>
+
+    <div class="warning step">
+        <h3>🎯 Recommendation</h3>
+        <p>For development and testing, <strong>local file storage is perfectly fine</strong>. You can add Google Drive
+            later when you're ready for production deployment.</p>
+    </div>
+
+    <div class="success step">
+        <h3>✅ What's Currently Working</h3>
+        <ul>
+            <li>✅ Assignment creation with file upload</li>
+            <li>✅ File storage in local storage</li>
+            <li>✅ Student can view and download files</li>
+            <li>✅ Assignment delete functionality</li>
+            <li>✅ Notification system for enrolled students</li>
+        </ul>
+    </div>
+
+    <hr>
+    <p><strong>Need help?</strong> The system works perfectly with local storage. Google Drive is optional for cloud
+        storage.</p>
+</body>
+
+</html>

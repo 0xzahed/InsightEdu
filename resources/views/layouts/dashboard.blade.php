@@ -175,16 +175,26 @@
         /* Adjust layout for sidebar and main content */
         .main-content {
             margin-left: 16rem;
-            padding-top: 4rem;
+            padding: 2rem 1.5rem;
+            padding-top: 1.5rem;
             background-color: #f9fafb;
             min-height: calc(100vh - 4rem);
-            max-height: calc(100vh - 4rem);
             overflow-y: auto;
         }
 
         @media (max-width: 1024px) {
             .main-content {
                 margin-left: 0;
+                padding: 1rem;
+                padding-top: 1rem;
+            }
+        }
+
+        /* Additional responsive spacing */
+        @media (max-width: 640px) {
+            .main-content {
+                padding: 0.75rem;
+                padding-top: 0.75rem;
             }
         }
 
@@ -330,8 +340,10 @@
     <div id="sidebarOverlay" class="sidebar-overlay"></div>
 
     <!-- Main Content -->
-    <div class="main-content lg:ml-64 pt-16 min-h-screen">
-        @yield('content')
+    <div class="main-content lg:ml-64 pt-20">
+        <div class="container mx-auto max-w-7xl">
+            @yield('content')
+        </div>
     </div>
 
     <!-- Notification Popup -->

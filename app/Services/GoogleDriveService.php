@@ -340,4 +340,61 @@ class GoogleDriveService
             ];
         }
     }
+
+    /**
+     * Upload instructor assignment files to Google Drive
+     */
+    public function uploadInstructorAssignmentFile(UploadedFile $file, string $assignmentTitle, string $courseCode): array
+    {
+        try {
+            // Get or create course folder
+            $courseFolderResult = $this->getOrCreateCourseFolder($courseCode, 'Course Materials');
+            if (!$courseFolderResult['success']) {
+                return $courseFolderResult;
+            }
+
+            // Create assignments folder inside course folder
+            $assignmentsFolderName = 'Assignments';
+            $assignmentsFolderResult = $this->folderExists($assignmentsFolderName, $courseFolderResult['folder_id']);
+
+            if (!$assignmentsFolderResult['exists']) {
+                $assignmentsFolderResult = $this->createFolder($assignmentsFolderName, $courseFolderResult['folder_id']);
+                if (!$assignmentsFolderResult['success']) {
+                    return $assignmentsFolderResult;
+                }
+            }
+
+            // Create specific assignment folder
+            $assignmentFolderName = $assignmentTitle . ' - Instructor Files';
+            $assignmentFolderResult = $this->folderExists($assignmentFolderName, $assignmentsFolderResult['folder_id']);
+
+            if (!$assignmentFolderResult['exists']) {
+                $assignmentFolderResult = $this->createFolder($assignmentFolderName, $assignmentsFolderResult['folder_id']);
+                if (!$assignmentFolderResult['success']) {
+                    return $assignmentFolderResult;
+                }
+            }
+
+            // Upload the file
+            $fileName = $file->getClientOriginalName();
+            $uploadResult = $this->uploadFile($file, $fileName, $assignmentFolderResult['folder_id']);
+
+            if ($uploadResult['success']) {
+                return [
+                    'success' => true,
+                    'file_id' => $uploadResult['file_id'],
+                    'file_name' => $fileName,
+                    'folder_id' => $assignmentFolderResult['folder_id'],
+                    'download_url' => $uploadResult['download_url'] ?? null
+                ];
+            }
+
+            return $uploadResult;
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => 'Failed to upload instructor file: ' . $e->getMessage()
+            ];
+        }
+    }
 }

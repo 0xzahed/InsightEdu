@@ -223,7 +223,7 @@
             <!-- Assignment Actions -->
             <div class="p-4 sm:p-6">
                 @if(auth()->user()->role === 'instructor')
-                <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
                     <a href="{{ route('assignments.show', $assignment) }}"
                         class="bg-blue-600 hover:bg-blue-700 text-white text-center py-2 sm:py-3 px-3 sm:px-4 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2 text-sm">
                         <i class="fas fa-eye text-xs"></i>
@@ -234,6 +234,14 @@
                         <i class="fas fa-edit text-xs"></i>
                         Edit
                     </a>
+                    <form action="{{ route('assignments.destroy', $assignment) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this assignment?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full bg-red-100 hover:bg-red-200 text-red-700 text-center py-2 sm:py-3 px-3 sm:px-4 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2 text-sm">
+                            <i class="fas fa-trash text-xs"></i>
+                            Delete
+                        </button>
+                    </form>
                 </div>
                 @else
                 <div class="space-y-2">

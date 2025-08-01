@@ -74,21 +74,22 @@
 @endpush
 
 @section('content')
-<div class="px-4 sm:px-6 lg:px-8 py-8">
+<div class="space-y-6">
     <!-- Header -->
-    <div class="mb-8 fade-in">
-        <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center">
-                <div>
-                    <h1 class="text-4xl font-bold text-gray-800 mb-2">Students Dashboard</h1>
-                    <p class="text-gray-600">Manage and monitor all your students across all courses</p>
-                </div>
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 fade-in">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 flex items-center">
+                    <i class="fas fa-users text-indigo-600 mr-3"></i>
+                    Students Dashboard
+                </h1>
+                <p class="text-gray-600 mt-2">Manage and monitor all your students across all courses</p>
             </div>
-            <div class="flex items-center space-x-4">
-                <button onclick="exportAllStudents()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors">
+            <div class="flex items-center space-x-3">
+                <button onclick="exportAllStudents()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center">
                     <i class="fas fa-download mr-2"></i>Export All
                 </button>
-                <button onclick="sendBulkMessage()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+                <button onclick="sendBulkMessage()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center">
                     <i class="fas fa-envelope mr-2"></i>Send Message
                 </button>
             </div>
@@ -96,54 +97,62 @@
     </div>
 
     <!-- Stats Overview -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 fade-in">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 fade-in">
         <div class="stats-card text-white rounded-xl p-6 shadow-lg">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-indigo-100 text-sm font-medium">Total Students</p>
                     <p class="text-3xl font-bold">{{ $totalStudents ?? 0 }}</p>
-                    <p class="text-indigo-200 text-xs">Across all courses</p>
+                    <p class="text-indigo-200 text-xs mt-1">Across all courses</p>
                 </div>
-                <i class="fas fa-users text-3xl text-indigo-200"></i>
+                <div class="bg-indigo-400 bg-opacity-30 rounded-full p-3">
+                    <i class="fas fa-users text-2xl text-indigo-100"></i>
+                </div>
             </div>
         </div>
 
-        <div class="bg-green-500 text-white rounded-xl p-6 shadow-lg hover:bg-green-600 transition-colors">
+        <div class="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-green-100 text-sm font-medium">Active Students</p>
                     <p class="text-3xl font-bold">{{ $activeStudents ?? 0 }}</p>
-                    <p class="text-green-200 text-xs">Currently enrolled</p>
+                    <p class="text-green-200 text-xs mt-1">Currently enrolled</p>
                 </div>
-                <i class="fas fa-user-check text-3xl text-green-200"></i>
+                <div class="bg-green-400 bg-opacity-30 rounded-full p-3">
+                    <i class="fas fa-user-check text-2xl text-green-100"></i>
+                </div>
             </div>
         </div>
 
-        <div class="bg-yellow-500 text-white rounded-xl p-6 shadow-lg hover:bg-yellow-600 transition-colors">
+        <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 text-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-yellow-100 text-sm font-medium">Average GPA</p>
                     <p class="text-3xl font-bold">{{ number_format($averageGrade ?? 0, 1) }}</p>
-                    <p class="text-yellow-200 text-xs">Overall performance</p>
+                    <p class="text-yellow-200 text-xs mt-1">Overall performance</p>
                 </div>
-                <i class="fas fa-chart-line text-3xl text-yellow-200"></i>
+                <div class="bg-yellow-400 bg-opacity-30 rounded-full p-3">
+                    <i class="fas fa-chart-line text-2xl text-yellow-100"></i>
+                </div>
             </div>
         </div>
 
-        <div class="bg-red-500 text-white rounded-xl p-6 shadow-lg hover:bg-red-600 transition-colors">
+        <div class="bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl p-6 shadow-lg hover:shadow-xl transition-all">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-red-100 text-sm font-medium">Total Courses</p>
                     <p class="text-3xl font-bold">{{ $instructorCourses->count() ?? 0 }}</p>
-                    <p class="text-red-200 text-xs">Your courses</p>
+                    <p class="text-red-200 text-xs mt-1">Your courses</p>
                 </div>
-                <i class="fas fa-book text-3xl text-red-200"></i>
+                <div class="bg-red-400 bg-opacity-30 rounded-full p-3">
+                    <i class="fas fa-book text-2xl text-red-100"></i>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Filters and Search -->
-    <div class="student-card bg-white rounded-xl p-6 shadow-lg border border-gray-100 mb-8 fade-in">
+    <div class="student-card bg-white rounded-xl p-6 shadow-sm border border-gray-200 fade-in">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
             <div class="flex flex-wrap gap-2">
                 <button onclick="filterStudents('all')" class="filter-btn active px-4 py-2 rounded-lg font-medium transition-all">
@@ -581,3 +590,6 @@
     setInterval(updateStats, 30000); // Update every 30 seconds
 </script>
 @endpush
+
+</div>
+@endsection
