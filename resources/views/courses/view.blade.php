@@ -106,6 +106,56 @@
 @endsection
 
 @section('content')
+<!-- Flash Messages -->
+@if(session('success'))
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+        <strong class="font-bold">Success!</strong>
+        <span class="block sm:inline">{{ session('success') }}</span>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-green-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" onclick="this.parentElement.parentElement.style.display='none'">
+                <title>Close</title>
+                <path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/>
+            </svg>
+        </span>
+    </div>
+</div>
+@endif
+
+@if(session('error'))
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <strong class="font-bold">Error!</strong>
+        <span class="block sm:inline">{{ session('error') }}</span>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" onclick="this.parentElement.parentElement.style.display='none'">
+                <title>Close</title>
+                <path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/>
+            </svg>
+        </span>
+    </div>
+</div>
+@endif
+
+@if($errors->any())
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+        <strong class="font-bold">Validation Errors!</strong>
+        <ul class="mt-2 list-disc list-inside">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">
+            <svg class="fill-current h-6 w-6 text-red-500" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" onclick="this.parentElement.parentElement.style.display='none'">
+                <title>Close</title>
+                <path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z"/>
+            </svg>
+        </span>
+    </div>
+</div>
+@endif
+
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Course Header -->
     <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl p-8 mb-8">
@@ -165,7 +215,25 @@
 
                 <!-- Dynamic Sections -->
                 <div id="courseSections">
-                    @forelse($course->materials->groupBy('section') as $sectionName => $materials)
+                    @php
+                        // Get stored sections
+                        $storedSections = json_decode($course->sections ?? '[]', true);
+                        
+                        // Get sections from materials  
+                        $materialSections = $course->materials->groupBy('section');
+                        
+                        // Merge all sections (stored sections that are empty + material sections)
+                        $allSections = collect($storedSections)->mapWithKeys(function($section) {
+                            return [$section => collect()];
+                        })->merge($materialSections);
+                        
+                        // Remove empty keys and sort
+                        $allSections = $allSections->filter(function($materials, $sectionName) {
+                            return !empty(trim($sectionName));
+                        });
+                    @endphp
+
+                    @forelse($allSections as $sectionName => $materials)
                     <div class="section-card bg-white rounded-xl shadow-sm border border-gray-200 p-6" data-section="{{ $sectionName }}">
                         <div class="flex justify-between items-center mb-4">
                             <h3 class="text-xl font-semibold text-gray-800">{{ $sectionName ?: 'General' }}</h3>
@@ -181,46 +249,73 @@
 
                         <div class="expandable-section section-content" style="max-height: none;">
                             <div class="space-y-4">
-                                @foreach($materials as $material)
-                                <div id="material-{{ $material->id }}" class="bg-gray-50 rounded-lg p-4 {{ $material->is_private ? 'border-l-4 border-red-400' : '' }}">
-                                    <div class="flex justify-between items-start">
-                                        <div class="flex-1">
-                                            <div class="flex items-center mb-2">
-                                                <h4 class="font-medium text-gray-800">{{ $material->title }}</h4>
-                                                @if($material->is_private)
-                                                <span class="ml-2 px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full flex items-center">
-                                                    <i class="fas fa-eye-slash mr-1"></i>Private
-                                                </span>
-                                                @else
-                                                <span class="ml-2 px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full flex items-center">
-                                                    <i class="fas fa-eye mr-1"></i>Public
-                                                </span>
+                                @if($materials->count() > 0)
+                                    @foreach($materials as $material)
+                                    <div id="material-{{ $material->id }}" class="bg-gray-50 rounded-lg p-4 {{ $material->is_private ? 'border-l-4 border-red-400' : '' }}">
+                                        <div class="flex justify-between items-start">
+                                            <div class="flex-1">
+                                                <div class="flex items-center mb-2">
+                                                    <h4 class="font-medium text-gray-800">{{ $material->title }}</h4>
+                                                    @if($material->is_private)
+                                                    <span class="ml-2 px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full flex items-center">
+                                                        <i class="fas fa-eye-slash mr-1"></i>Private
+                                                    </span>
+                                                    @else
+                                                    <span class="ml-2 px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full flex items-center">
+                                                        <i class="fas fa-eye mr-1"></i>Public
+                                                    </span>
+                                                    @endif
+                                                </div>
+                                                <p class="text-gray-600 text-sm mb-3">{{ $material->description }}</p>
+
+                                                @if($material->type === 'text' && $material->content)
+                                                <div class="prose max-w-none bg-white p-4 rounded border">
+                                                    {!! nl2br(e($material->content)) !!}
+                                                </div>
+                                                @elseif($material->type === 'file' && $material->file_path)
+                                                <div class="bg-white p-4 rounded border">
+                                                    <div class="flex items-center justify-between">
+                                                        <div class="flex items-center">
+                                                            <i class="fas fa-file-{{ $material->file_type === 'pdf' ? 'pdf' : ($material->file_type === 'doc' || $material->file_type === 'docx' ? 'word' : ($material->file_type === 'ppt' || $material->file_type === 'pptx' ? 'powerpoint' : 'alt')) }} text-2xl text-indigo-600 mr-3"></i>
+                                                            <div>
+                                                                <p class="font-medium text-gray-800">{{ $material->file_name }}</p>
+                                                                <p class="text-sm text-gray-500">{{ number_format($material->file_size / 1024, 1) }} KB</p>
+                                                            </div>
+                                                        </div>
+                                                        <a href="{{ route('courses.materials.download', [$course, $material]) }}" 
+                                                           class="inline-flex items-center px-3 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+                                                            @if($material->google_drive_url)
+                                                                <i class="fab fa-google-drive mr-2"></i>View on Drive
+                                                            @else
+                                                                <i class="fas fa-download mr-2"></i>Download
+                                                            @endif
+                                                        </a>
+                                                    </div>
+                                                </div>
                                                 @endif
                                             </div>
-                                            <p class="text-gray-600 text-sm mb-3">{{ $material->description }}</p>
-
-                                            @if($material->material_type === 'text')
-                                            <div class="prose max-w-none bg-white p-4 rounded border">
-                                                {!! nl2br(e($material->content)) !!}
+                                            <div class="flex items-center space-x-2 ml-4">
+                                                <button onclick="toggleMaterialPrivacy({{ $material->id }}, {{ $material->is_private ? 'true' : 'false' }})"
+                                                    class="text-{{ $material->is_private ? 'red' : 'green' }}-400 hover:text-{{ $material->is_private ? 'red' : 'green' }}-600"
+                                                    title="{{ $material->is_private ? 'Make Public' : 'Make Private' }}">
+                                                    <i class="fas fa-{{ $material->is_private ? 'eye-slash' : 'eye' }}"></i>
+                                                </button>
+                                                <button onclick="editMaterial({{ $material->id }})" class="text-blue-400 hover:text-blue-600" title="Edit Material">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button onclick="deleteMaterial({{ $material->id }})" class="text-red-400 hover:text-red-600" title="Delete Material">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
                                             </div>
-                                            @endif
-                                        </div>
-                                        <div class="flex items-center space-x-2 ml-4">
-                                            <button onclick="toggleMaterialPrivacy({{ $material->id }}, {{ $material->is_private ? 'true' : 'false' }})"
-                                                class="text-{{ $material->is_private ? 'red' : 'green' }}-400 hover:text-{{ $material->is_private ? 'red' : 'green' }}-600"
-                                                title="{{ $material->is_private ? 'Make Public' : 'Make Private' }}">
-                                                <i class="fas fa-{{ $material->is_private ? 'eye-slash' : 'eye' }}"></i>
-                                            </button>
-                                            <button onclick="editMaterial({{ $material->id }})" class="text-blue-400 hover:text-blue-600" title="Edit Material">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <button onclick="deleteMaterial({{ $material->id }})" class="text-red-400 hover:text-red-600" title="Delete Material">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
                                         </div>
                                     </div>
-                                </div>
-                                @endforeach
+                                    @endforeach
+                                @else
+                                    <div class="text-center py-8">
+                                        <i class="fas fa-folder-open text-gray-300 text-4xl mb-3"></i>
+                                        <p class="text-gray-500">This section is empty. Add some content to get started.</p>
+                                    </div>
+                                @endif
 
                                 <!-- Add content button -->
                                 <button onclick="addContentToSection('{{ $sectionName }}')" class="w-full p-4 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-indigo-500 hover:text-indigo-500 transition-colors add-section-btn">
@@ -276,19 +371,25 @@
 <div id="materialModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">Add Course Material</h3>
-        <form id="materialForm" enctype="multipart/form-data">
+        <form id="materialForm" action="{{ route('courses.materials.store', $course) }}" method="POST" enctype="multipart/form-data">
+            @csrf
             <div class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
-                        <input type="text" id="materialTitle" placeholder="Material title"
+                        <input type="text" id="materialTitle" name="title" placeholder="Material title" required
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Section</label>
-                        <select id="materialSection" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        <select id="materialSection" name="section_name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                             <option value="">Select Section</option>
-                            @foreach($course->materials->pluck('section')->unique()->filter() as $section)
+                            @php
+                                $storedSections = json_decode($course->sections ?? '[]', true);
+                                $materialSections = $course->materials->pluck('section')->unique()->filter()->toArray();
+                                $allAvailableSections = array_unique(array_merge($storedSections, $materialSections));
+                            @endphp
+                            @foreach($allAvailableSections as $section)
                             <option value="{{ $section }}">{{ $section }}</option>
                             @endforeach
                         </select>
@@ -297,14 +398,15 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                    <select id="materialType" onchange="toggleMaterialFields()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    <select id="materialType" name="material_type" onchange="toggleMaterialFields()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                         <option value="text">Text Content</option>
+                        <option value="file" selected>File Upload</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                    <textarea id="materialDescription" rows="2" placeholder="Brief description"
+                    <textarea id="materialDescription" name="description" rows="2" placeholder="Brief description"
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
                 </div>
 
@@ -312,22 +414,39 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2">Privacy Settings</label>
                     <div class="flex items-center space-x-4">
                         <label class="flex items-center">
-                            <input type="radio" name="privacy" value="0" checked class="mr-2">
+                            <input type="radio" name="is_private" value="0" checked class="mr-2">
                             <i class="fas fa-eye text-green-500 mr-1"></i>
                             <span>Public (Students can see)</span>
                         </label>
                         <label class="flex items-center">
-                            <input type="radio" name="privacy" value="1" class="mr-2">
+                            <input type="radio" name="is_private" value="1" class="mr-2">
                             <i class="fas fa-eye-slash text-red-500 mr-1"></i>
                             <span>Private (Only you can see)</span>
                         </label>
                     </div>
                 </div>
 
+                <!-- File Upload Field -->
+                <div id="fileField" class="material-field">
+                    <label class="block text-sm font-medium text-gray-700 mb-3">File Upload</label>
+                    <div class="file-upload-area border-2 border-dashed border-indigo-300 rounded-xl p-8 text-center hover:border-indigo-500 hover:bg-indigo-50 transition-all duration-200">
+                        <div class="flex flex-col items-center">
+                            <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fas fa-cloud-upload-alt text-2xl text-indigo-600"></i>
+                            </div>
+                            <h3 class="text-lg font-medium text-gray-800 mb-2">Choose File to Upload</h3>
+                            <p class="text-gray-500 mb-4">Drag and drop or click to browse</p>
+                            <input type="file" id="materialFile" name="file" accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif" 
+                                   class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            <p class="text-xs text-gray-400 mt-2">Supported: PDF, PPT, DOC, Images (Max: 10MB)</p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Text Content Field -->
-                <div id="textField" class="material-field">
+                <div id="textField" class="material-field" style="display: none;">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Content</label>
-                    <textarea id="materialContent" rows="6" placeholder="Enter your text content here..."
+                    <textarea id="materialContent" name="content" rows="6" placeholder="Enter your text content here..."
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
                 </div>
             </div>
@@ -361,7 +480,12 @@
                         <label class="block text-sm font-medium text-gray-700 mb-2">Section</label>
                         <select id="editMaterialSection" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                             <option value="">Select Section</option>
-                            @foreach($course->materials->pluck('section')->unique()->filter() as $section)
+                            @php
+                                $storedSections = json_decode($course->sections ?? '[]', true);
+                                $materialSections = $course->materials->pluck('section')->unique()->filter()->toArray();
+                                $allAvailableSections = array_unique(array_merge($storedSections, $materialSections));
+                            @endphp
+                            @foreach($allAvailableSections as $section)
                             <option value="{{ $section }}">{{ $section }}</option>
                             @endforeach
                         </select>
@@ -473,28 +597,34 @@
     function addNewMaterial() {
         currentSection = '';
         document.getElementById('materialModal').style.display = 'flex';
+        
+        // Reset form
+        document.getElementById('materialForm').reset();
+        document.getElementById('materialType').value = 'file';
+        toggleMaterialFields();
+        
         document.getElementById('materialTitle').focus();
     }
 
     function addContentToSection(sectionName) {
         currentSection = sectionName;
-        document.getElementById('materialSection').value = sectionName;
         document.getElementById('materialModal').style.display = 'flex';
+        
+        // Reset form
+        document.getElementById('materialForm').reset();
+        document.getElementById('materialType').value = 'file';
+        document.getElementById('materialSection').value = sectionName;
+        toggleMaterialFields();
+        
         document.getElementById('materialTitle').focus();
     }
 
     function closeMaterialModal() {
         document.getElementById('materialModal').style.display = 'none';
         document.getElementById('materialForm').reset();
-        toggleMaterialFields();
-    }
-
-    function toggleMaterialFields() {
-        // Always show text field only
-        const textField = document.getElementById('textField');
-        if (textField) {
-            textField.classList.remove('hidden');
-        }
+        
+        // Clear form data only
+        document.getElementById('materialForm').reset();
     }
 
     function scrollToSection(elementId) {
@@ -759,94 +889,47 @@
         const sectionName = document.getElementById('sectionName').value;
 
         if (sectionName.trim()) {
-            // Add new section to the page immediately for better UX
-            const sectionsContainer = document.getElementById('courseSections');
-
-            // Check if there's a "No Course Content Yet" message and remove it
-            const noContentMessage = sectionsContainer.querySelector('.text-center');
-            if (noContentMessage && noContentMessage.querySelector('.text-lg')) {
-                noContentMessage.remove();
-            }
-
-            const newSection = createSectionElement(sectionName);
-            sectionsContainer.appendChild(newSection);
-
-            // Update material section dropdown
-            const option = new Option(sectionName, sectionName);
-            document.getElementById('materialSection').appendChild(option);
-
-            closeSectionModal();
-        }
-    });
-
-    document.getElementById('materialForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-
-        const title = document.getElementById('materialTitle').value;
-        const section = document.getElementById('materialSection').value || 'General';
-        const type = document.getElementById('materialType').value;
-        const description = document.getElementById('materialDescription').value;
-        const isPrivate = document.querySelector('input[name="privacy"]:checked').value;
-
-        if (!title.trim()) {
-            showToast('Please enter a title for the material', 'warning');
-            return;
-        }
-
-        // Prepare form data
-        const formData = new FormData();
-        formData.append('title', title);
-        formData.append('section_name', section);
-        formData.append('material_type', type);
-        formData.append('description', description);
-        formData.append('_token', '{{ csrf_token() }}');
-
-        // Add type-specific data - only text content
-        const content = document.getElementById('materialContent').value;
-        if (!content.trim()) {
-            showToast('Please enter content for the text material', 'warning');
-            return;
-        }
-        formData.append('content', content);
-
-        // Show loading toast
-        showToast('Adding material...', 'info', 1000);
-
-        // Submit to server
-        fetch('{{ route("courses.materials.store", $course->id) }}', {
+            // Save section to database
+            fetch(`/courses/{{ $course->id }}/sections`, {
                 method: 'POST',
-                body: formData,
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json'
-                }
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    section_name: sectionName
+                })
             })
-            .then(response => {
-                if (!response.ok) {
-                    if (response.status === 422) {
-                        return response.json().then(data => {
-                            const errors = Object.values(data.details || {}).flat();
-                            showToast(errors.join(', ') || 'Validation error', 'error');
-                        });
-                    }
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                return response.json();
-            })
+            .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    showToast('Material added successfully!', 'success');
-                    closeMaterialModal();
-                    // Reload the page to show the new material
-                    setTimeout(() => window.location.reload(), 1000);
+                    // Add new section to the page
+                    const sectionsContainer = document.getElementById('courseSections');
+
+                    // Check if there's a "No Course Content Yet" message and remove it
+                    const noContentMessage = sectionsContainer.querySelector('.text-center');
+                    if (noContentMessage && noContentMessage.querySelector('.text-lg')) {
+                        noContentMessage.remove();
+                    }
+
+                    const newSection = createSectionElement(sectionName);
+                    sectionsContainer.appendChild(newSection);
+
+                    // Update material section dropdown
+                    const option = new Option(sectionName, sectionName);
+                    document.getElementById('materialSection').appendChild(option);
+
+                    closeSectionModal();
+                    showNotification(data.message, 'success');
                 } else {
-                    showToast(data.message || 'Failed to add material', 'error');
+                    showNotification(data.error || 'Failed to create section', 'error');
                 }
             })
             .catch(error => {
                 console.error('Error:', error);
-                showToast('An error occurred while adding the material', 'error');
+                showNotification('Failed to create section', 'error');
             });
+        }
     });
 
     // Edit Material Form Submission
@@ -958,6 +1041,27 @@
         `;
 
         return div;
+    }
+
+    // Simple JavaScript for UI interactions only
+    function scrollToSection(elementId) {
+        document.getElementById(elementId).scrollIntoView({
+            behavior: 'smooth'
+        });
+    }
+
+    function toggleMaterialFields() {
+        const materialType = document.getElementById('materialType').value;
+        const textField = document.getElementById('textField');
+        const fileField = document.getElementById('fileField');
+
+        if (materialType === 'text') {
+            textField.style.display = 'block';
+            fileField.style.display = 'none';
+        } else if (materialType === 'file') {
+            textField.style.display = 'none';
+            fileField.style.display = 'block';
+        }
     }
 </script>
 @endsection

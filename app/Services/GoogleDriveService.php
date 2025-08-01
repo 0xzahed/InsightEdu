@@ -7,6 +7,7 @@ use Google\Service\Drive as Google_Service_Drive;
 use Google\Service\Drive\DriveFile as Google_Service_Drive_DriveFile;
 use Google\Service\Drive\Permission as Google_Service_Drive_Permission;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Exception;
 
 class GoogleDriveService
@@ -24,21 +25,34 @@ class GoogleDriveService
         $this->client->setApprovalPrompt('force');
         $this->client->addScope('https://www.googleapis.com/auth/drive');
 
-        // Set refresh token if available
-        if (config('services.google.refresh_token') && config('services.google.refresh_token') !== 'your_refresh_token_here') {
-            $this->client->setAccessToken([
-                'refresh_token' => config('services.google.refresh_token')
-            ]);
-
-            // Try to refresh the access token
-            try {
-                $this->client->fetchAccessTokenWithRefreshToken(config('services.google.refresh_token'));
-            } catch (Exception $e) {
-                // Handle refresh token error silently for now
+        // Only set access token if Google credentials are properly configured
+        if ($this->isGoogleCredentialsConfigured()) {
+            // Set refresh token if available
+            if (config('services.google.refresh_token') && config('services.google.refresh_token') !== 'your_refresh_token_here') {
+                // Try to refresh the access token
+                try {
+                    $accessToken = $this->client->fetchAccessTokenWithRefreshToken(config('services.google.refresh_token'));
+                    if (isset($accessToken['access_token'])) {
+                        $this->client->setAccessToken($accessToken);
+                    }
+                } catch (Exception $e) {
+                    // Log the error for debugging
+                    Log::warning('Google Drive token refresh failed: ' . $e->getMessage());
+                }
             }
         }
 
         $this->service = new Google_Service_Drive($this->client);
+    }
+
+    private function isGoogleCredentialsConfigured(): bool
+    {
+        return config('services.google.client_id') && 
+               config('services.google.client_secret') && 
+               config('services.google.refresh_token') &&
+               config('services.google.client_id') !== 'your_client_id_here' &&
+               config('services.google.client_secret') !== 'your_client_secret_here' &&
+               config('services.google.refresh_token') !== 'your_refresh_token_here';
     }
 
     /**

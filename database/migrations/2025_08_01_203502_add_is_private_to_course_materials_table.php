@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('course_materials', function (Blueprint $table) {
-            $table->longText('content')->nullable()->change();
+            $table->boolean('is_private')->default(false)->after('google_drive_url');
         });
     }
 
@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('course_materials', function (Blueprint $table) {
-            $table->text('content')->nullable()->change();
+            $table->dropColumn('is_private');
         });
     }
 };

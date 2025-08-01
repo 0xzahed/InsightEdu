@@ -35,6 +35,11 @@ class Exam extends Model
         'shuffle_questions',
         'shuffle_answers',
         'auto_submit',
+        'exam_type',
+        'file_path',
+        'file_type',
+        'file_name',
+        'exam_content',
     ];
 
     protected $casts = [

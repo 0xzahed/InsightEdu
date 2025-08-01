@@ -10,11 +10,7 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\GoogleAuthController;
 
-// Include debug routes
-require __DIR__ . '/debug.php';
-require __DIR__ . '/test-assignment.php';
-require __DIR__ . '/debug-enrollment.php';
-require __DIR__ . '/test-system.php';
+
 
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
@@ -25,49 +21,9 @@ use App\Http\Controllers\GradeController;
 
 Route::get('/', [DashboardController::class, 'welcome']);
 
-// Simple Test Mail Route (temporary for debugging)
-Route::get('/simple-test-mail', function () {
-    try {
-        $to = 'abu15-4716@diu.edu.bd';
 
-        // Test basic mail send without custom classes
-        \Illuminate\Support\Facades\Mail::raw('Test email from Laravel Course Management System', function ($message) use ($to) {
-            $message->to($to)
-                ->subject('Test Email')
-                ->from('0xzahed1@gmail.com', 'Test Sender');
-        });
 
-        return 'Simple test mail sent successfully to ' . $to;
-    } catch (\Exception $e) {
-        return 'Simple mail send failed: ' . $e->getMessage();
-    }
-});
 
-// Test Mail Route (temporary for debugging)
-Route::get('/test-mail', function () {
-    try {
-        $email = 'abu15-4716@diu.edu.bd';
-        $verification = \App\Models\EmailVerification::generateToken($email);
-        $verificationUrl = route('email.verify.link', ['token' => $verification->token]);
-
-        \Illuminate\Support\Facades\Log::info('Testing verification mail send to: ' . $email);
-        \Illuminate\Support\Facades\Log::info('Mail config: ' . json_encode([
-            'mailer' => config('mail.default'),
-            'host' => config('mail.mailers.smtp.host'),
-            'port' => config('mail.mailers.smtp.port'),
-            'username' => config('mail.mailers.smtp.username'),
-            'from' => config('mail.from.address')
-        ]));
-
-        \Illuminate\Support\Facades\Mail::to($email)->send(new \App\Mail\EmailVerificationLink($email, $verificationUrl));
-
-        return 'Verification mail sent successfully to ' . $email . '<br>Link: <a href="' . $verificationUrl . '">' . $verificationUrl . '</a>';
-    } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::error('Test mail error: ' . $e->getMessage());
-        \Illuminate\Support\Facades\Log::error('Test mail trace: ' . $e->getTraceAsString());
-        return 'Mail send failed: ' . $e->getMessage() . '<br>Check logs for details.';
-    }
-});
 
 // Authentication Routes - Guest Middleware দিয়ে logged in user দের access prevent করা
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
@@ -92,65 +48,9 @@ Route::get('/oauth/refresh-token', function() {
     return view('oauth.refresh-token');
 })->name('oauth.refresh-token');
 
-// Test material creation route
-Route::post('/test/material/{course}', function($courseId) {
-    try {
-        $course = App\Models\Course::findOrFail($courseId);
-        $user = Illuminate\Support\Facades\Auth::user();
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Test endpoint working',
-            'data' => [
-                'course_id' => $course->id,
-                'course_title' => $course->title,
-                'user_id' => $user->id,
-                'user_name' => $user->name,
-                'user_role' => $user->role,
-                'can_add' => $user->role === 'instructor' && $course->instructor_id === $user->id,
-                'post_data' => request()->all()
-            ]
-        ]);
-    } catch (Exception $e) {
-        return response()->json([
-            'success' => false,
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ]);
-    }
-});
 
-// Debug route
-Route::get('/debug/material', function() {
-    try {
-        $user = Illuminate\Support\Facades\Auth::user();
-        $course = App\Models\Course::first();
-        
-        if (!$user) {
-            return response()->json(['error' => 'No user logged in']);
-        }
-        
-        if (!$course) {
-            return response()->json(['error' => 'No course found']);
-        }
-        
-        return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'role' => $user->role
-            ],
-            'course' => [
-                'id' => $course->id,
-                'title' => $course->title,
-                'instructor_id' => $course->instructor_id
-            ],
-            'can_add_material' => $user->role === 'instructor' && $course->instructor_id === $user->id
-        ]);
-    } catch (Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
-    }
-});
+
+
 
 // Simple Google OAuth Token Route  
 Route::get('/google/token', function() {
@@ -261,22 +161,7 @@ Route::get('/oauth/callback', function() {
     }
 })->name('oauth.callback');
 
-// Quick Google Auth Test Route
-Route::get('/test-google-auth', function() {
-    try {
-        $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(config('services.google.redirect'));
-        $client->setAccessType('offline');
-        $client->setApprovalPrompt('force');
-        $client->addScope('https://www.googleapis.com/auth/drive');
-        
-        return redirect($client->createAuthUrl());
-    } catch (Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
-    }
-})->name('test.google.auth');
+
 
 // GitHub OAuth Routes
 Route::get('/auth/github', [AuthController::class, 'redirectToGitHub'])->name('github.login')->middleware('guest');
@@ -324,14 +209,12 @@ Route::middleware(['auth'])->group(function () {
     // Course routes
     Route::get('/courses/manage', [CourseController::class, 'index'])->name('courses.manage');
     Route::resource('courses', CourseController::class);
-    Route::get('/courses/{course}/materials', [MaterialController::class, 'index'])->name('courses.materials.index');
-    Route::post('/courses/{course}/materials', [MaterialController::class, 'store'])->name('courses.materials.store');
-    Route::get('/courses/{course}/materials/{material}', [MaterialController::class, 'show'])->name('courses.materials.show');
-    Route::put('/courses/{course}/materials/{material}', [MaterialController::class, 'update'])->name('courses.materials.update');
-    Route::delete('/courses/{course}/materials/{material}', [MaterialController::class, 'destroy'])->name('courses.materials.destroy');
 
-    // Material download route
+    // Course materials routes
+    Route::post('/courses/{course}/materials', [MaterialController::class, 'store'])->name('courses.materials.store');
+    Route::delete('/courses/{course}/materials/{material}', [MaterialController::class, 'destroy'])->name('courses.materials.destroy');
     Route::get('/courses/{course}/materials/{material}/download', [MaterialController::class, 'download'])->name('courses.materials.download');
+    Route::post('/courses/{course}/sections', [MaterialController::class, 'createSection'])->name('courses.sections.store');
 
     // Course enrollment routes
     Route::get('/courses/browse', [CourseController::class, 'enrollment'])->name('courses.browse');
@@ -349,8 +232,11 @@ Route::middleware(['auth'])->group(function () {
 
     // Exam routes
     Route::resource('exams', ExamController::class);
+    Route::get('/exams-simple/create', [ExamController::class, 'createSimple'])->name('exams.create-simple');
+    Route::post('/exams-simple/store', [ExamController::class, 'storeSimple'])->name('exams.store-simple');
     Route::get('/exams/{exam}/take', [ExamController::class, 'take'])->name('exams.take');
     Route::post('/exams/{exam}/submit', [ExamController::class, 'submit'])->name('exams.submit');
+    Route::post('/exams/{exam}/save-progress', [ExamController::class, 'saveProgress'])->name('exams.save-progress');
     Route::get('/exams/{exam}/attempts', [ExamController::class, 'attempts'])->name('exams.attempts');
     Route::get('/exams/{exam}/result', [ExamController::class, 'result'])->name('exams.result');
 

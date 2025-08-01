@@ -106,10 +106,10 @@ class CourseController extends Controller
 
         // Load all materials for instructors (including private ones)
         $course->load(['materials' => function ($query) {
-            $query->orderBy('section')->orderBy('created_at');
+            $query->orderBy('created_at');
         }]);
 
-        return view('courses.show', compact('course'));
+        return view('courses.view', compact('course'));
     }
 
     /**
@@ -278,12 +278,34 @@ class CourseController extends Controller
 
         if ($user->role === 'instructor' && $course->instructor_id == $user->id) {
             $hasAccess = true;
-        } elseif ($user->role === 'student' && $user->enrolledCourses()->where('course_id', $id)->exists()) {
-            $hasAccess = true;
+        } elseif ($user->role === 'student') {
+            // Check if student is enrolled in this course
+            $hasAccess = DB::table('course_student')
+                ->where('student_id', $user->id)
+                ->where('course_id', $id)
+                ->exists();
         }
 
         if (!$hasAccess) {
             return redirect()->route('student.dashboard')->with('error', 'You do not have access to this course.');
+        }
+
+        // Filter materials based on user role
+        if ($user->role === 'student') {
+            // Students only see public materials
+            $materials = $course->materials()->where('is_private', 0)->orderBy('created_at', 'desc')->get();
+        } else {
+            // Instructors see all materials
+            $materials = $course->materials()->orderBy('created_at', 'desc')->get();
+        }
+
+        // Check enrollment status for students
+        $isEnrolled = false;
+        if ($user->role === 'student') {
+            $isEnrolled = DB::table('course_student')
+                ->where('student_id', $user->id)
+                ->where('course_id', $id)
+                ->exists();
         }
 
         // Prepare additional data for the view
@@ -291,7 +313,8 @@ class CourseController extends Controller
             'course' => $course,
             'totalEnrolled' => $course->students()->count(),
             'assignments' => $course->assignments,
-            'materials' => $course->materials,
+            'materials' => $materials,
+            'isEnrolled' => $isEnrolled,
             'progressPercentage' => 0, // Calculate based on completed assignments if needed
             'averageGrade' => 0, // Calculate from grades if needed
         ];

@@ -12,6 +12,7 @@ class ExamAttempt extends Model
         'student_id',
         'answers',
         'score',
+        'percentage',
         'started_at',
         'submitted_at',
         'time_spent',
@@ -49,10 +50,14 @@ class ExamAttempt extends Model
 
     public function getScorePercentage(): float
     {
+        if (isset($this->percentage)) {
+            return $this->percentage;
+        }
+        
         if (!$this->score || !$this->exam) {
             return 0;
         }
 
-        return ($this->score / $this->exam->total_marks) * 100;
+        return ($this->score / $this->exam->total_points) * 100;
     }
 }

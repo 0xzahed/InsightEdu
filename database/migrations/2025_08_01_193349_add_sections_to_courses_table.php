@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('course_materials', function (Blueprint $table) {
-            $table->boolean('is_private')->default(false);
+        Schema::table('courses', function (Blueprint $table) {
+            $table->text('sections')->nullable()->after('description');
         });
     }
 
@@ -21,8 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('course_materials', function (Blueprint $table) {
-            $table->dropColumn('is_private');
+        Schema::table('courses', function (Blueprint $table) {
+            $table->dropColumn('sections');
         });
     }
 };

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\CourseMaterial;
 
 class Course extends Model
 {
@@ -22,6 +23,7 @@ class Course extends Model
         'time',
         'room',
         'description',
+        'sections',
         'prerequisites',
         'enrolled_students',
         'google_drive_folder_id',

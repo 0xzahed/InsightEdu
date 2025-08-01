@@ -12,10 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('course_materials', function (Blueprint $table) {
-            $table->string('section')->nullable()->after('is_public');
-            $table->enum('type', ['text', 'file', 'link'])->default('file')->after('section');
-            $table->text('content')->nullable()->after('type');
-            $table->string('url')->nullable()->after('content');
+            $table->string('google_drive_url')->nullable()->after('file_type');
         });
     }
 
@@ -25,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('course_materials', function (Blueprint $table) {
-            $table->dropColumn(['section', 'type', 'content', 'url']);
+            $table->dropColumn('google_drive_url');
         });
     }
 };
