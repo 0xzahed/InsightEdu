@@ -178,9 +178,9 @@
                         <i class="fas fa-chart-bar mr-2"></i>
                         My Grades
                     </button>
-                    <button class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
-                        <i class="fas fa-search mr-2"></i>
-                        Browse Courses
+                    <button onclick="window.location='{{ route('student.my-courses') }}'" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium shadow-md hover:shadow-lg transition-all">
+                        <i class="fas fa-book mr-2"></i>
+                        My Courses
                     </button>
                 </div>
             </div>
@@ -272,8 +272,8 @@
                             <h2 class="text-2xl font-bold text-slate-800 mb-2">My Courses</h2>
                             <p class="text-slate-600">Track your progress across all enrolled courses</p>
                         </div>
-                        <a href="{{ route('courses.enrollment') }}" class="text-blue-600 hover:text-blue-700 font-medium text-sm">
-                            Browse More →
+                        <a href="{{ route('student.my-courses') }}" class="text-blue-600 hover:text-blue-700 font-medium text-sm">
+                            View All →
                         </a>
                     </div>
 
@@ -319,10 +319,7 @@
                                 <i class="fas fa-graduation-cap text-slate-400 text-2xl"></i>
                             </div>
                             <h3 class="text-lg font-semibold text-slate-800 mb-2">No courses enrolled</h3>
-                            <p class="text-slate-600 mb-6">Start your learning journey by enrolling in a course</p>
-                            <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                                Browse Courses
-                            </button>
+                            <p class="text-slate-600 mb-6">Contact your instructor to get enrolled in courses</p>
                         </div>
                         @endforelse
                     </div>
@@ -401,13 +398,13 @@
                 <div class="glass-card rounded-2xl p-6 floating-card">
                     <h3 class="text-xl font-bold text-slate-800 mb-4">Quick Actions</h3>
                     <div class="space-y-3">
-                        <button class="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all group text-left">
+                        <button onclick="window.location='{{ route('student.my-courses') }}'" class="w-full flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition-all group text-left">
                             <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center group-hover:bg-blue-200 transition-colors">
-                                <i class="fas fa-search text-blue-600"></i>
+                                <i class="fas fa-book text-blue-600"></i>
                             </div>
                             <div>
-                                <p class="font-medium text-slate-800">Browse Courses</p>
-                                <p class="text-xs text-slate-600">Find new courses</p>
+                                <p class="font-medium text-slate-800">My Courses</p>
+                                <p class="text-xs text-slate-600">View enrolled courses</p>
                             </div>
                         </button>
 

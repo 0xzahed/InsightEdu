@@ -497,7 +497,17 @@
         document.getElementById('enrollModal').style.display = 'flex';
     }
 
+    let enrollmentInProgress = false; // Prevent duplicate requests
+
     function confirmEnrollment() {
+        // Prevent duplicate submissions
+        if (enrollmentInProgress) {
+            console.log('Enrollment already in progress, ignoring duplicate request');
+            return;
+        }
+        
+        enrollmentInProgress = true;
+        
         // Simulate enrollment process
         const button = document.querySelector('#enrollModal button:last-child');
         const originalText = button.innerHTML;
@@ -508,6 +518,22 @@
         const passwordField = document.getElementById('coursePassword');
         const password = passwordField.value;
 
+        // Enhanced debug logging
+        console.log('=== ENROLLMENT ATTEMPT START ===');
+        console.log('Timestamp:', new Date().toISOString());
+        console.log('Course ID:', currentCourseId);
+        console.log('Password provided:', password ? 'YES' : 'NO');
+        console.log('Password length:', password ? password.length : 0);
+        console.log('Password field value:', password);
+        console.log('CSRF Token:', '{{ csrf_token() }}');
+        console.log('Current URL:', window.location.href);
+        console.log('User Agent:', navigator.userAgent);
+        
+        const requestPayload = {
+            password: password
+        };
+        console.log('Request payload:', requestPayload);
+
         // Use fetch API to submit enrollment
         fetch(`/courses/${currentCourseId}/enroll`, {
                 method: 'POST',
@@ -516,34 +542,74 @@
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
                     'Accept': 'application/json'
                 },
-                body: JSON.stringify({
-                    password: password
-                })
+                body: JSON.stringify(requestPayload)
             })
             .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                return response.json();
+                console.log('=== RESPONSE RECEIVED ===');
+                console.log('Response status:', response.status);
+                console.log('Response status text:', response.statusText);
+                console.log('Response ok:', response.ok);
+                console.log('Response type:', response.type);
+                console.log('Response URL:', response.url);
+                
+                // Log all response headers
+                const headers = {};
+                response.headers.forEach((value, name) => {
+                    headers[name] = value;
+                });
+                console.log('Response headers:', headers);
+                
+                return response.text().then(text => {
+                    console.log('Raw response text:', text);
+                    try {
+                        const parsed = JSON.parse(text);
+                        console.log('Parsed JSON response:', parsed);
+                        return parsed;
+                    } catch (e) {
+                        console.error('JSON Parse Error:', e);
+                        console.error('Response text that failed to parse:', text);
+                        throw new Error('Invalid JSON response from server: ' + text.substring(0, 100));
+                    }
+                });
             })
             .then(data => {
+                console.log('=== PROCESSING RESPONSE DATA ===');
+                console.log('Response data:', data);
+                console.log('Success flag:', data.success);
+                console.log('Error field:', data.error);
+                console.log('Message field:', data.message);
+                
                 if (data.success) {
+                    console.log('SUCCESS: Enrollment successful');
+                    console.log('Redirect URL:', data.redirect);
+                    enrollmentInProgress = false; // Reset flag
                     // Close enrollment modal
                     closeEnrollModal();
                     // Show success modal
                     showSuccessModal(data.message, data.redirect);
                 } else {
+                    console.log('ERROR: Enrollment failed');
                     // Show error message
-                    alert(data.error || 'Enrollment failed. Please try again.');
+                    const errorMessage = data.error || data.message || 'Enrollment failed. Please try again.';
+                    console.log('Error message to display:', errorMessage);
+                    alert(errorMessage);
                     button.innerHTML = originalText;
                     button.disabled = false;
+                    enrollmentInProgress = false; // Reset flag
                 }
+                console.log('=== ENROLLMENT ATTEMPT END ===');
             })
             .catch(error => {
-                console.error('Error:', error);
-                alert('An error occurred. Please try again.');
+                console.log('=== FETCH ERROR OCCURRED ===');
+                console.error('Enrollment Error Details:', error);
+                console.error('Error name:', error.name);
+                console.error('Error message:', error.message);
+                console.error('Error stack:', error.stack);
+                alert('An error occurred: ' + error.message + '. Please check the console for details.');
                 button.innerHTML = originalText;
                 button.disabled = false;
+                enrollmentInProgress = false; // Reset flag
+                console.log('=== ENROLLMENT ATTEMPT END (ERROR) ===');
             });
     }
 

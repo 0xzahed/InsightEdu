@@ -397,4 +397,28 @@ class GoogleDriveService
             ];
         }
     }
+
+    /**
+     * Get download URL for a file
+     */
+    public function getFileDownloadUrl(string $fileId): array
+    {
+        try {
+            $file = $this->service->files->get($fileId, ['fields' => 'webContentLink,webViewLink,name']);
+            
+            return [
+                'success' => true,
+                'data' => [
+                    'downloadUrl' => $file->webContentLink ?? $file->webViewLink,
+                    'viewUrl' => $file->webViewLink,
+                    'name' => $file->name
+                ]
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => 'Failed to get download URL: ' . $e->getMessage()
+            ];
+        }
+    }
 }

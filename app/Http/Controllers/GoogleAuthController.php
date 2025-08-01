@@ -12,7 +12,7 @@ class GoogleAuthController extends Controller
         $client = new Client();
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(config('services.google.redirect'));
+        $client->setRedirectUri(route('google-drive.callback'));
         $client->addScope('https://www.googleapis.com/auth/drive');
         $client->setAccessType('offline');
         $client->setApprovalPrompt('force');
@@ -26,7 +26,7 @@ class GoogleAuthController extends Controller
         $client = new Client();
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(config('services.google.redirect'));
+        $client->setRedirectUri(route('google-drive.callback'));
         $client->setAccessType('offline');
 
         if ($request->has('code')) {

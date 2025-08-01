@@ -199,22 +199,10 @@
                                             </div>
                                             <p class="text-gray-600 text-sm mb-3">{{ $material->description }}</p>
 
-                                            @if($material->type === 'text')
-                                            <div class="prose max-w-none">
+                                            @if($material->material_type === 'text')
+                                            <div class="prose max-w-none bg-white p-4 rounded border">
                                                 {!! nl2br(e($material->content)) !!}
                                             </div>
-                                            @elseif($material->type === 'file')
-                                            <div class="flex items-center space-x-3">
-                                                <i class="fas fa-file text-indigo-600"></i>
-                                                <span class="text-indigo-600 hover:underline cursor-pointer">{{ $material->file_name ?: $material->original_name }}</span>
-                                                @if($material->file_size)
-                                                <span class="text-gray-500 text-sm">({{ number_format($material->file_size / 1024, 1) }} KB)</span>
-                                                @endif
-                                            </div>
-                                            @elseif($material->type === 'link')
-                                            <a href="{{ $material->url }}" target="_blank" class="inline-flex items-center text-indigo-600 hover:underline">
-                                                <i class="fas fa-external-link-alt mr-2"></i>{{ $material->url }}
-                                            </a>
                                             @endif
                                         </div>
                                         <div class="flex items-center space-x-2 ml-4">
@@ -311,8 +299,6 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
                     <select id="materialType" onchange="toggleMaterialFields()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                         <option value="text">Text Content</option>
-                        <option value="file">File Upload</option>
-                        <option value="link">External Link</option>
                     </select>
                 </div>
 
@@ -343,20 +329,6 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2">Content</label>
                     <textarea id="materialContent" rows="6" placeholder="Enter your text content here..."
                         class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
-                </div>
-
-                <!-- File Upload Field -->
-                <div id="fileField" class="material-field hidden">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">File</label>
-                    <input type="file" id="materialFile"
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <!-- Link Field -->
-                <div id="linkField" class="material-field hidden">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">URL</label>
-                    <input type="url" id="materialUrl" placeholder="https://example.com"
-                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                 </div>
             </div>
 
@@ -518,11 +490,11 @@
     }
 
     function toggleMaterialFields() {
-        const type = document.getElementById('materialType').value;
-        const fields = document.querySelectorAll('.material-field');
-
-        fields.forEach(field => field.classList.add('hidden'));
-        document.getElementById(type + 'Field').classList.remove('hidden');
+        // Always show text field only
+        const textField = document.getElementById('textField');
+        if (textField) {
+            textField.classList.remove('hidden');
+        }
     }
 
     function scrollToSection(elementId) {
@@ -824,36 +796,18 @@
         // Prepare form data
         const formData = new FormData();
         formData.append('title', title);
-        formData.append('section', section);
-        formData.append('type', type);
+        formData.append('section_name', section);
+        formData.append('material_type', type);
         formData.append('description', description);
-        formData.append('is_private', isPrivate);
         formData.append('_token', '{{ csrf_token() }}');
 
-        // Add type-specific data
-        if (type === 'text') {
-            const content = document.getElementById('materialContent').value;
-            if (!content.trim()) {
-                showToast('Please enter content for the text material', 'warning');
-                return;
-            }
-            formData.append('content', content);
-        } else if (type === 'file') {
-            const file = document.getElementById('materialFile').files[0];
-            if (!file) {
-                showToast('Please select a file to upload', 'warning');
-                return;
-            }
-            formData.append('file', file);
-            formData.append('storage_type', 'local'); // Default to local storage
-        } else if (type === 'link') {
-            const url = document.getElementById('materialUrl').value;
-            if (!url.trim()) {
-                showToast('Please enter a URL for the link material', 'warning');
-                return;
-            }
-            formData.append('url', url);
+        // Add type-specific data - only text content
+        const content = document.getElementById('materialContent').value;
+        if (!content.trim()) {
+            showToast('Please enter content for the text material', 'warning');
+            return;
         }
+        formData.append('content', content);
 
         // Show loading toast
         showToast('Adding material...', 'info', 1000);
@@ -869,6 +823,12 @@
             })
             .then(response => {
                 if (!response.ok) {
+                    if (response.status === 422) {
+                        return response.json().then(data => {
+                            const errors = Object.values(data.details || {}).flat();
+                            showToast(errors.join(', ') || 'Validation error', 'error');
+                        });
+                    }
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 return response.json();
@@ -907,9 +867,8 @@
         // Prepare form data
         const formData = new FormData();
         formData.append('title', title);
-        formData.append('section', section);
+        formData.append('section_name', section);
         formData.append('description', description);
-        formData.append('is_private', isPrivate);
         formData.append('_token', '{{ csrf_token() }}');
         formData.append('_method', 'PUT');
 
@@ -922,14 +881,13 @@
             formData.append('content', contentField.value);
         } else if (fileField && fileField.files[0]) {
             formData.append('file', fileField.files[0]);
-            formData.append('storage_type', 'local');
         } else if (urlField) {
             const url = urlField.value;
             if (!url.trim()) {
                 showToast('Please enter a URL for the link material', 'warning');
                 return;
             }
-            formData.append('url', url);
+            formData.append('content', url);
         }
 
         // Show loading toast
@@ -946,6 +904,12 @@
             })
             .then(response => {
                 if (!response.ok) {
+                    if (response.status === 422) {
+                        return response.json().then(data => {
+                            const errors = Object.values(data.details || {}).flat();
+                            showToast(errors.join(', ') || 'Validation error', 'error');
+                        });
+                    }
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 return response.json();

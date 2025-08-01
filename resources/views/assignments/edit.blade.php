@@ -160,7 +160,7 @@
                 </div>
 
                 <!-- File Settings (shown when file submission enabled) -->
-                <div id="fileSettings" style="{{ $assignment->submission_type == 'text' ? 'display: none;' : '' }}">
+                <div id="fileSettings" @if($assignment->submission_type == 'text') style="display: none;" @endif>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">Max File Size (MB)</label>

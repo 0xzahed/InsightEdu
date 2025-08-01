@@ -460,15 +460,24 @@ class AuthController extends Controller
     public function redirectToGoogleForRegistration()
     {
         try {
+            // Clear any existing session data
+            session()->forget(['google_oauth_type', 'state']);
+            
             // Store that this is a registration request
             session(['google_oauth_type' => 'registration']);
-            return Socialite::driver('google')
-                ->with([
-                    'prompt' => 'select_account',
-                    'access_type' => 'offline'
-                ])
-                ->scopes(['email', 'profile'])
-                ->redirect();
+            
+            // Get the redirect URL and add account selection
+            $redirectResponse = Socialite::driver('google')->redirect();
+            $redirectUrl = $redirectResponse->getTargetUrl();
+            
+            // Add prompt=select_account to force account selection
+            if (strpos($redirectUrl, '?') !== false) {
+                $redirectUrl .= '&prompt=select_account';
+            } else {
+                $redirectUrl .= '?prompt=select_account';
+            }
+            
+            return redirect($redirectUrl);
         } catch (\Exception $e) {
             Log::error('Google OAuth Registration Redirect Error: ' . $e->getMessage());
             return redirect()->route('register')->with('error', 'Google registration is currently unavailable. Please try again later.');
@@ -481,13 +490,21 @@ class AuthController extends Controller
     public function redirectToGoogle()
     {
         try {
-            return Socialite::driver('google')
-                ->with([
-                    'prompt' => 'select_account',
-                    'access_type' => 'offline'
-                ])
-                ->scopes(['email', 'profile'])
-                ->redirect();
+            // Clear any existing session data
+            session()->forget(['google_oauth_type', 'state']);
+            
+            // Get the redirect URL and add account selection
+            $redirectResponse = Socialite::driver('google')->redirect();
+            $redirectUrl = $redirectResponse->getTargetUrl();
+            
+            // Add prompt=select_account to force account selection
+            if (strpos($redirectUrl, '?') !== false) {
+                $redirectUrl .= '&prompt=select_account';
+            } else {
+                $redirectUrl .= '?prompt=select_account';
+            }
+            
+            return redirect($redirectUrl);
         } catch (\Exception $e) {
             Log::error('Google OAuth Redirect Error: ' . $e->getMessage());
             return redirect()->route('login')->with('error', 'Google authentication is currently unavailable. Please try again later.');
@@ -500,6 +517,21 @@ class AuthController extends Controller
     public function handleGoogleCallback()
     {
         try {
+            // Check for error in callback
+            if (request()->has('error')) {
+                $error = request()->get('error');
+                $errorDescription = request()->get('error_description', 'Unknown error');
+                
+                Log::error('Google OAuth Callback Error:', [
+                    'error' => $error,
+                    'description' => $errorDescription
+                ]);
+                
+                $route = session('google_oauth_type') === 'registration' ? 'register' : 'login';
+                return redirect()->route($route)->with('error', 'Google authentication was cancelled or failed. Please try again.');
+            }
+
+            // Get user from Google
             $googleUser = Socialite::driver('google')->user();
             $isRegistration = session('google_oauth_type') === 'registration';
 
@@ -508,9 +540,7 @@ class AuthController extends Controller
                 'name' => $googleUser->getName(),
                 'id' => $googleUser->getId(),
                 'type' => $isRegistration ? 'registration' : 'login'
-            ]);
-
-            // Check if email domain is @diu.edu.bd
+            ]);            // Check if email domain is @diu.edu.bd
             if (!str_ends_with($googleUser->getEmail(), '@diu.edu.bd')) {
                 Log::warning('Non-DIU email attempted Google OAuth: ' . $googleUser->getEmail());
                 $route = $isRegistration ? 'register' : 'login';

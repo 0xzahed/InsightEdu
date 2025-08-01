@@ -9,22 +9,15 @@ class CourseMaterial extends Model
 {
     protected $fillable = [
         'course_id',
-        'instructor_id',
         'title',
         'description',
+        'section_name',
+        'material_type',
+        'content',
         'file_name',
-        'original_name',
         'file_type',
         'file_size',
-        'google_drive_id',
-        'storage_type',
-        'file_path',
-        'is_public',
-        'is_private',
-        'section',
-        'type',
-        'content',
-        'url'
+        'created_by'
     ];
 
     protected $casts = [

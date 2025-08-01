@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use App\Models\Course;
 use App\Models\Assignment;
 use App\Models\User;
@@ -285,7 +286,29 @@ class CourseController extends Controller
             return redirect()->route('student.dashboard')->with('error', 'You do not have access to this course.');
         }
 
-        return view('courses.details', compact('course'));
+        // Prepare additional data for the view
+        $data = [
+            'course' => $course,
+            'totalEnrolled' => $course->students()->count(),
+            'assignments' => $course->assignments,
+            'materials' => $course->materials,
+            'progressPercentage' => 0, // Calculate based on completed assignments if needed
+            'averageGrade' => 0, // Calculate from grades if needed
+        ];
+
+        // Add instructor-specific data
+        if ($user->role === 'instructor') {
+            $data['enrolledStudents'] = $course->students;
+            $data['recentEnrollments'] = $course->students()->latest('pivot_created_at')->take(5)->get();
+        }
+
+        // Add student-specific data
+        if ($user->role === 'student') {
+            $data['myGrades'] = []; // Get student's grades for this course
+            $data['completedAssignments'] = 0; // Count completed assignments
+        }
+
+        return view('courses.details', $data);
     }
 
     /**
@@ -369,7 +392,14 @@ class CourseController extends Controller
                 'course_parameter' => $course,
                 'request_data' => $request->all(),
                 'user_id' => Auth::id(),
-                'user_role' => Auth::user() ? Auth::user()->role : 'not authenticated'
+                'user_role' => Auth::user() ? Auth::user()->role : 'not authenticated',
+                'request_method' => $request->method(),
+                'content_type' => $request->header('Content-Type')
+            ]);
+
+            // Validate request
+            $request->validate([
+                'password' => 'nullable|string'
             ]);
 
             $user = Auth::user();
@@ -383,21 +413,27 @@ class CourseController extends Controller
                 return response()->json(['error' => 'Only students can enroll in courses'], 403);
             }
 
-            // Find course by ID
+            // Find course by ID with enhanced validation
             $courseModel = Course::find($course);
             if (!$courseModel) {
-                Log::error('Course not found', ['course_id' => $course]);
+                Log::error('Course not found', [
+                    'course_parameter' => $course,
+                    'is_numeric' => is_numeric($course),
+                    'all_courses' => Course::select('id', 'title')->get()->toArray()
+                ]);
                 return response()->json(['error' => 'Course not found'], 404);
             }
 
             Log::info('Course found', [
                 'course_id' => $courseModel->id,
                 'course_title' => $courseModel->title,
-                'has_password' => !empty($courseModel->password)
+                'has_password' => !empty($courseModel->password),
+                'password_value' => $courseModel->password ? '[HIDDEN]' : 'null',
+                'password_length' => $courseModel->password ? strlen($courseModel->password) : 0
             ]);
 
             // Check if student is already enrolled
-            $isAlreadyEnrolled = $courseModel->students()->where('student_id', $user->id)->exists();
+            $isAlreadyEnrolled = $courseModel->students()->wherePivot('student_id', $user->id)->exists();
             Log::info('Enrollment check', ['already_enrolled' => $isAlreadyEnrolled]);
 
             if ($isAlreadyEnrolled) {
@@ -413,42 +449,140 @@ class CourseController extends Controller
             // Check course password if required
             if ($courseModel->password) {
                 $password = $request->input('password');
-                if (!$password || $password !== $courseModel->password) {
-                    Log::error('Password mismatch', [
-                        'provided_password' => $password,
-                        'expected_password' => $courseModel->password
+                
+                Log::info('Password validation details', [
+                    'has_course_password' => true,
+                    'course_password_set' => !empty($courseModel->password),
+                    'provided_password' => $password ? '[PROVIDED]' : '[NOT PROVIDED]',
+                    'provided_password_length' => $password ? strlen($password) : 0,
+                    'expected_password_length' => strlen($courseModel->password),
+                    'raw_request_data' => $request->all(),
+                    'request_method' => $request->method(),
+                    'content_type' => $request->header('Content-Type')
+                ]);
+                
+                if (!$password || trim($password) === '') {
+                    Log::warning('Password required but not provided');
+                    return response()->json(['error' => 'Course password is required'], 400);
+                }
+                
+                // Trim whitespace and compare
+                $trimmedPassword = trim($password);
+                $trimmedCoursePassword = trim($courseModel->password);
+                
+                Log::info('Password comparison', [
+                    'provided_trimmed_length' => strlen($trimmedPassword),
+                    'course_trimmed_length' => strlen($trimmedCoursePassword),
+                    'exact_match' => $trimmedPassword === $trimmedCoursePassword,
+                    'case_sensitive_match' => strcmp($trimmedPassword, $trimmedCoursePassword) === 0
+                ]);
+                
+                if ($trimmedPassword !== $trimmedCoursePassword) {
+                    Log::error('Password mismatch after validation', [
+                        'course_id' => $courseModel->id,
+                        'provided_length' => strlen($trimmedPassword),
+                        'expected_length' => strlen($trimmedCoursePassword)
                     ]);
                     return response()->json(['error' => 'Incorrect course password'], 400);
                 }
+                
+                Log::info('Password validation successful');
+            } else {
+                Log::info('Course has no password requirement');
             }
 
-            // Enroll the student
+            // Enroll the student with transaction safety
             Log::info('Attempting to attach student to course', [
                 'student_id' => $user->id,
-                'course_id' => $courseModel->id
+                'course_id' => $courseModel->id,
+                'current_enrollment' => $currentEnrollment
             ]);
 
-            $courseModel->students()->attach($user->id, ['created_at' => now(), 'updated_at' => now()]);
+            try {
+                // Use database transaction to prevent race conditions
+                DB::beginTransaction();
+                
+                // Double-check enrollment status within transaction to prevent duplicates
+                $alreadyEnrolledInTransaction = $courseModel->students()
+                    ->wherePivot('student_id', $user->id)
+                    ->lockForUpdate()
+                    ->exists();
+                
+                if ($alreadyEnrolledInTransaction) {
+                    DB::rollBack();
+                    Log::warning('Student already enrolled (detected in transaction)', [
+                        'student_id' => $user->id,
+                        'course_id' => $courseModel->id
+                    ]);
+                    return response()->json(['error' => 'You are already enrolled in this course'], 400);
+                }
+                
+                $courseModel->students()->attach($user->id, [
+                    'created_at' => now(), 
+                    'updated_at' => now()
+                ]);
+                
+                Log::info('Student attached successfully to pivot table');
+                
+                // Update course enrolled_students count
+                $newEnrollmentCount = $currentEnrollment + 1;
+                $courseModel->update(['enrolled_students' => $newEnrollmentCount]);
 
-            Log::info('Student attached successfully');
+                Log::info('Course enrolled_students count updated', [
+                    'previous_count' => $currentEnrollment,
+                    'new_count' => $newEnrollmentCount
+                ]);
+                
+                // Commit the transaction
+                DB::commit();
 
-            // Update course enrolled_students count
-            $courseModel->update(['enrolled_students' => $currentEnrollment + 1]);
+                Log::info('Enrollment process completed successfully', [
+                    'student_id' => $user->id,
+                    'course_id' => $courseModel->id,
+                    'course_title' => $courseModel->title
+                ]);
 
-            Log::info('Course enrolled_students count updated', ['new_count' => $currentEnrollment + 1]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Successfully enrolled in ' . $courseModel->title,
-                'redirect' => route('student.my-courses')
-            ]);
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Successfully enrolled in ' . $courseModel->title,
+                    'redirect' => route('student.my-courses'),
+                    'course_id' => $courseModel->id,
+                    'course_title' => $courseModel->title
+                ]);
+                
+            } catch (\Exception $attachmentError) {
+                DB::rollBack();
+                Log::error('Failed to attach student to course (rolled back)', [
+                    'error' => $attachmentError->getMessage(),
+                    'student_id' => $user->id,
+                    'course_id' => $courseModel->id,
+                    'stack_trace' => $attachmentError->getTraceAsString()
+                ]);
+                return response()->json([
+                    'error' => 'Failed to enroll in course. Please try again.',
+                    'debug_info' => config('app.debug') ? $attachmentError->getMessage() : null
+                ], 500);
+            }
         } catch (\Exception $e) {
+            // Rollback any pending transaction
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            
             Log::error('Course enrollment error: ' . $e->getMessage(), [
                 'user_id' => Auth::id(),
-                'course_id' => $course ?? 'unknown',
+                'course_parameter' => $course ?? 'unknown',
+                'request_data' => $request->all(),
+                'error_message' => $e->getMessage(),
+                'error_file' => $e->getFile(),
+                'error_line' => $e->getLine(),
                 'stack_trace' => $e->getTraceAsString()
             ]);
-            return response()->json(['error' => 'Enrollment failed: ' . $e->getMessage()], 500);
+            
+            return response()->json([
+                'error' => 'An error occurred during enrollment. Please try again.',
+                'debug_info' => config('app.debug') ? $e->getMessage() : 'Contact administrator if problem persists'
+            ], 500);
         }
     }
 }

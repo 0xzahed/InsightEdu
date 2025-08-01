@@ -13,6 +13,8 @@ use App\Http\Controllers\GoogleAuthController;
 // Include debug routes
 require __DIR__ . '/debug.php';
 require __DIR__ . '/test-assignment.php';
+require __DIR__ . '/debug-enrollment.php';
+require __DIR__ . '/test-system.php';
 
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
@@ -85,6 +87,197 @@ Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('g
 Route::get('/auth/google/register', [AuthController::class, 'redirectToGoogleForRegistration'])->name('google.register')->middleware('guest');
 Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback')->middleware('guest');
 
+// Google Refresh Token Generator Route
+Route::get('/oauth/refresh-token', function() {
+    return view('oauth.refresh-token');
+})->name('oauth.refresh-token');
+
+// Test material creation route
+Route::post('/test/material/{course}', function($courseId) {
+    try {
+        $course = App\Models\Course::findOrFail($courseId);
+        $user = Illuminate\Support\Facades\Auth::user();
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Test endpoint working',
+            'data' => [
+                'course_id' => $course->id,
+                'course_title' => $course->title,
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'user_role' => $user->role,
+                'can_add' => $user->role === 'instructor' && $course->instructor_id === $user->id,
+                'post_data' => request()->all()
+            ]
+        ]);
+    } catch (Exception $e) {
+        return response()->json([
+            'success' => false,
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+    }
+});
+
+// Debug route
+Route::get('/debug/material', function() {
+    try {
+        $user = Illuminate\Support\Facades\Auth::user();
+        $course = App\Models\Course::first();
+        
+        if (!$user) {
+            return response()->json(['error' => 'No user logged in']);
+        }
+        
+        if (!$course) {
+            return response()->json(['error' => 'No course found']);
+        }
+        
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'role' => $user->role
+            ],
+            'course' => [
+                'id' => $course->id,
+                'title' => $course->title,
+                'instructor_id' => $course->instructor_id
+            ],
+            'can_add_material' => $user->role === 'instructor' && $course->instructor_id === $user->id
+        ]);
+    } catch (Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+});
+
+// Simple Google OAuth Token Route  
+Route::get('/google/token', function() {
+    if (!request('code')) {
+        // If no code, redirect to auth
+        $client = new \Google\Client();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->setRedirectUri(url('/google/token'));
+        $client->setAccessType('offline');
+        $client->setApprovalPrompt('force');
+        $client->addScope('https://www.googleapis.com/auth/drive');
+        
+        return redirect($client->createAuthUrl());
+    }
+    
+    // Process the authorization code
+    try {
+        $client = new \Google\Client();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->setRedirectUri(url('/google/token'));
+        $client->setAccessType('offline');
+        $client->setApprovalPrompt('force');
+        $client->addScope('https://www.googleapis.com/auth/drive');
+        
+        $tokenResponse = $client->fetchAccessTokenWithAuthCode(request('code'));
+        
+        if (isset($tokenResponse['error'])) {
+            return response()->json(['error' => $tokenResponse['error_description']]);
+        }
+        
+        $html = '
+        <html>
+        <head><title>Google OAuth Success</title></head>
+        <body style="font-family: Arial, sans-serif; padding: 50px; background: #f5f5f5;">
+            <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <h1 style="color: green;">🎉 Success! OAuth Token Received</h1>';
+        
+        if (isset($tokenResponse['refresh_token'])) {
+            $html .= '<h3>✅ Refresh Token:</h3>
+                     <div style="background: #e8f5e8; padding: 15px; border-radius: 5px; font-family: monospace; word-break: break-all;">
+                        GOOGLE_REFRESH_TOKEN=' . htmlspecialchars($tokenResponse['refresh_token']) . '
+                     </div>
+                     <h4>📋 Next Steps:</h4>
+                     <ol>
+                        <li>Copy the refresh token above</li>
+                        <li>Add it to your .env file</li>
+                        <li>Your Google Drive integration is ready!</li>
+                     </ol>';
+        } else {
+            $html .= '<div style="background: #ffeaa7; padding: 15px; border-radius: 5px;">
+                        <h3>⚠️ No Refresh Token</h3>
+                        <p>Access token received but no refresh token. This usually happens if you have already authorized this app before.</p>
+                        <p><strong>Solution:</strong> Revoke access at <a href="https://myaccount.google.com/permissions" target="_blank">Google Account Permissions</a> and try again.</p>
+                      </div>';
+        }
+        
+        if (isset($tokenResponse['access_token'])) {
+            $html .= '<h3>🔑 Access Token (for testing):</h3>
+                     <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 12px; word-break: break-all;">
+                        ' . htmlspecialchars(substr($tokenResponse['access_token'], 0, 100)) . '...
+                     </div>';
+        }
+        
+        $html .= '<div style="margin-top: 20px;">
+                    <a href="/" style="background: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Back to App</a>
+                  </div>
+            </div>
+        </body>
+        </html>';
+        
+        return $html;
+        
+    } catch (Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+})->name('google.token');
+
+Route::get('/oauth/callback', function() {
+    if (!request('code')) {
+        return redirect('/oauth/refresh-token')->with('error', 'No authorization code received');
+    }
+    
+    try {
+        $client = new \Google\Client();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->setRedirectUri(config('services.google.redirect'));
+        $client->setAccessType('offline');
+        $client->setApprovalPrompt('force');
+        $client->addScope('https://www.googleapis.com/auth/drive');
+        
+        $tokenResponse = $client->fetchAccessTokenWithAuthCode(request('code'));
+        
+        if (isset($tokenResponse['error'])) {
+            return redirect('/oauth/refresh-token')->with('error', $tokenResponse['error_description']);
+        }
+        
+        if (isset($tokenResponse['refresh_token'])) {
+            return redirect('/oauth/refresh-token')->with('success', true)->with('refresh_token', $tokenResponse['refresh_token']);
+        } else {
+            return redirect('/oauth/refresh-token')->with('error', 'No refresh token received. Please revoke existing access and try again.');
+        }
+        
+    } catch (Exception $e) {
+        return redirect('/oauth/refresh-token')->with('error', $e->getMessage());
+    }
+})->name('oauth.callback');
+
+// Quick Google Auth Test Route
+Route::get('/test-google-auth', function() {
+    try {
+        $client = new \Google\Client();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->setRedirectUri(config('services.google.redirect'));
+        $client->setAccessType('offline');
+        $client->setApprovalPrompt('force');
+        $client->addScope('https://www.googleapis.com/auth/drive');
+        
+        return redirect($client->createAuthUrl());
+    } catch (Exception $e) {
+        return response()->json(['error' => $e->getMessage()]);
+    }
+})->name('test.google.auth');
+
 // GitHub OAuth Routes
 Route::get('/auth/github', [AuthController::class, 'redirectToGitHub'])->name('github.login')->middleware('guest');
 Route::get('/auth/github/register', [AuthController::class, 'redirectToGitHubForRegistration'])->name('github.register')->middleware('guest');
@@ -135,14 +328,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/courses/{course}/materials', [MaterialController::class, 'store'])->name('courses.materials.store');
     Route::get('/courses/{course}/materials/{material}', [MaterialController::class, 'show'])->name('courses.materials.show');
     Route::put('/courses/{course}/materials/{material}', [MaterialController::class, 'update'])->name('courses.materials.update');
-    Route::patch('/courses/{course}/materials/{material}/privacy', [MaterialController::class, 'updatePrivacy'])->name('courses.materials.privacy');
     Route::delete('/courses/{course}/materials/{material}', [MaterialController::class, 'destroy'])->name('courses.materials.destroy');
 
-    // Material download routes
-    Route::get('/materials/{material}/download/local', [MaterialController::class, 'downloadFromLocal'])->name('materials.download.local');
-    Route::get('/materials/{material}/download/google', [MaterialController::class, 'downloadFromGoogleDrive'])->name('materials.download.google');
+    // Material download route
+    Route::get('/courses/{course}/materials/{material}/download', [MaterialController::class, 'download'])->name('courses.materials.download');
 
     // Course enrollment routes
+    Route::get('/courses/browse', [CourseController::class, 'enrollment'])->name('courses.browse');
     Route::get('/my-courses', [CourseController::class, 'enrollment'])->name('courses.enrollment');
     Route::get('/student/my-courses', [CourseController::class, 'myCourses'])->name('student.my-courses');
     Route::post('/courses/{course}/enroll', [CourseController::class, 'enrollInCourse'])->name('courses.enroll');
@@ -201,5 +393,5 @@ Route::middleware(['auth', 'student'])->group(function () {
 });
 
 // Google Drive OAuth routes (for admin setup only)
-Route::get('/google/auth', [GoogleAuthController::class, 'redirectToGoogle'])->name('google.auth');
-Route::get('/google/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('google.callback');
+Route::get('/google-drive/auth', [GoogleAuthController::class, 'redirectToGoogle'])->name('google-drive.auth');
+Route::get('/google-drive/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('google-drive.callback');

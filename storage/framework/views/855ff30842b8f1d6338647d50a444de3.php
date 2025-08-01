@@ -151,7 +151,7 @@
                 <a href="<?php echo e(route('courses.manage')); ?>" class="btn-hover bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-6 text-white hover:bg-opacity-20 transition-all duration-300">
                     <i class="fas fa-graduation-cap text-3xl mb-3 text-green-300"></i>
                     <h4 class="font-semibold text-lg mb-2">Courses</h4>
-                    <p class="text-sm text-white text-opacity-75">Browse available courses</p>
+                    <p class="text-sm text-white text-opacity-75">Manage your courses</p>
                 </a>
 
                 <a href="<?php echo e(route('assignments.index')); ?>" class="btn-hover bg-white bg-opacity-10 backdrop-blur-sm rounded-xl p-6 text-white hover:bg-opacity-20 transition-all duration-300">

@@ -159,7 +159,7 @@
 
                     <!-- Action Button -->
                     <div class="flex justify-between items-center pt-4 border-t border-gray-100">
-                        <a href="{{ route('courses.show', $course->id) }}"
+                        <a href="{{ route('course.details', $course->id) }}"
                             class="bg-indigo-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center">
                             <i class="fas fa-eye mr-2"></i>
                             View Course
@@ -178,13 +178,8 @@
                 </div>
                 <h3 class="text-xl font-semibold text-gray-600 mb-2">No courses enrolled</h3>
                 <p class="text-gray-500 mb-6 max-w-md mx-auto">
-                    You haven't enrolled in any courses yet. Browse available courses and start your learning journey.
+                    You haven't enrolled in any courses yet. Contact your instructor to get enrolled in courses.
                 </p>
-                <a href="{{ route('courses.browse') ?? '#' }}"
-                    class="inline-flex items-center px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors">
-                    <i class="fas fa-search mr-2"></i>
-                    Browse Courses
-                </a>
             </div>
             @endforelse
         </div>
