@@ -83,7 +83,7 @@
     </style>
 </head>
 
-<body class="gradient-bg min-h-screen flex items-center justify-center p-4 relative">
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4 relative" @if(session('error')) data-session-error="{{ e(session('error')) }}" @endif @if(session('success')) data-session-success="{{ e(session('success')) }}" @endif>
     <!-- Floating Background Shapes -->
     <div class="floating-shapes">
         <div class="shape w-32 h-32 bg-white rounded-full"></div>
@@ -269,15 +269,8 @@
         </div>
         @endif
     </div>
-    <script src="{{ asset('js/login.js') }}"></script>
-    @if (session('error'))
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var errorMessage = @json(session('error'));
-            alert(errorMessage);
-        });
-    </script>
-    @endif
+    @vite('resources/js/pages/auth-login.js')
+    {{-- Session alerts handled by auth-login.js via body data attributes --}}
 </body>
 
 </html>

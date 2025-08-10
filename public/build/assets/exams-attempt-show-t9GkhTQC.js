@@ -1,0 +1,1 @@
+document.addEventListener("DOMContentLoaded",()=>{const e=document.querySelector('form[action*="grade-attempt"]');e&&e.addEventListener("submit",t=>{confirm("Submit grade now?")||t.preventDefault()})});

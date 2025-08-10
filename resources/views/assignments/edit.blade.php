@@ -35,7 +35,7 @@
     </div>
 
     <!-- Assignment Form -->
-    <form id="assignmentForm" method="POST" action="{{ route('assignments.update', $assignment) }}" enctype="multipart/form-data">
+    <form id="assignmentForm" method="POST" action="{{ route('assignments.update', $assignment) }}" enctype="multipart/form-data" data-redirect-url="{{ route('assignments.show', $assignment) }}">
         @csrf
         @method('PUT')
 
@@ -276,130 +276,7 @@
     </div>
 </div>
 
-<script>
-    // Toggle file settings based on submission type
-    document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('submissionType').addEventListener('change', function() {
-            const fileSettings = document.getElementById('fileSettings');
-            if (this.value === 'text') {
-                fileSettings.style.display = 'none';
-            } else {
-                fileSettings.style.display = 'block';
-            }
-        });
-    });
-
-    function saveDraft() {
-        submitForm('draft');
-    }
-
-    function updateAssignment() {
-        if (validateForm()) {
-            submitForm('publish');
-        }
-    }
-
-    function validateForm() {
-        const requiredFields = ['course_id', 'title', 'assign_date', 'due_date', 'marks', 'instructions'];
-        let isValid = true;
-
-        requiredFields.forEach(fieldName => {
-            const field = document.querySelector(`[name="${fieldName}"]`);
-            if (!field.value.trim()) {
-                field.classList.add('border-red-500');
-                isValid = false;
-            } else {
-                field.classList.remove('border-red-500');
-            }
-        });
-
-        if (!isValid) {
-            showToast('error', 'Please fill in all required fields.');
-            return false;
-        }
-
-        // Validate dates
-        const assignDate = new Date(document.getElementById('assignDate').value);
-        const dueDate = new Date(document.getElementById('dueDate').value);
-
-        if (dueDate <= assignDate) {
-            showToast('error', 'Due date must be after assign date.');
-            return false;
-        }
-
-        return true;
-    }
-
-    function submitForm(action) {
-        const form = document.getElementById('assignmentForm');
-
-        // Add action to form data
-        const formData = new FormData(form);
-        formData.append('action', action);
-
-        // Show loading
-        showLoadingModal();
-
-        // Submit via AJAX
-        fetch(form.action, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                hideLoadingModal();
-
-                if (data.success) {
-                    // Show success toast
-                    showToast('success', data.message);
-
-                    // Redirect after a short delay
-                    setTimeout(() => {
-                        window.location.href = '{{ route("assignments.show", $assignment) }}';
-                    }, 1500);
-                } else {
-                    // Show error toast
-                    let errorMessage = data.message || 'An error occurred while updating the assignment.';
-
-                    // Add validation errors if any
-                    if (data.errors) {
-                        const firstError = Object.values(data.errors)[0][0];
-                        errorMessage = firstError;
-                    }
-
-                    showToast('error', errorMessage);
-                }
-            })
-            .catch(error => {
-                hideLoadingModal();
-                console.error('Error:', error);
-                showToast('error', 'An error occurred while updating the assignment. Please try again.');
-            });
-    }
-
-    function showToast(type, message) {
-        const toast = document.getElementById(type + 'Toast');
-        const messageElement = document.getElementById(type + 'Message');
-
-        messageElement.textContent = message;
-        toast.classList.remove('hidden');
-
-        // Hide toast after 5 seconds
-        setTimeout(() => {
-            toast.classList.add('hidden');
-        }, 5000);
-    }
-
-    function showLoadingModal() {
-        document.getElementById('loadingModal').style.display = 'flex';
-    }
-
-    function hideLoadingModal() {
-        document.getElementById('loadingModal').style.display = 'none';
-    }
-</script>
+@section('scripts')
+@vite('resources/js/pages/assignments-edit.js')
+@endsection
 @endsection

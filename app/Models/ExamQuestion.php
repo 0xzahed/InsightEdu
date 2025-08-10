@@ -15,6 +15,7 @@ class ExamQuestion extends Model
         'correct_answer',
         'points',
         'order',
+        'section',
         'explanation'
     ];
 

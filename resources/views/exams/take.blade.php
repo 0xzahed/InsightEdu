@@ -17,11 +17,54 @@
             
             <!-- Timer -->
             @if($exam->duration)
-            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-                <div class="text-red-800 font-semibold">Time Remaining</div>
-                <div id="timer" class="text-2xl font-bold text-red-600">
-                    {{ $exam->duration }}:00
+            @php
+                // Unified authoritative remaining time using model helper
+                $currentAttempt = $attempt ?? $ongoingAttempt ?? null;
+                $timeLeftSeconds = $exam->duration * 60;
+                if ($currentAttempt) {
+                    // Use model method if available (safer & reusable)
+                    if (method_exists($currentAttempt, 'getRemainingSeconds')) {
+                        $calc = $currentAttempt->getRemainingSeconds();
+                    } else {
+                        $durationSeconds = $exam->duration * 60;
+                        $startedAt = \Carbon\Carbon::parse($currentAttempt->started_at);
+                        $elapsed = now()->diffInSeconds($startedAt);
+                        $calc = max(0, $durationSeconds - $elapsed);
+                    }
+                    // Clamp in case of any anomaly (e.g., negative elapsed / timezone skew producing > duration)
+                    $timeLeftSeconds = min($exam->duration * 60, max(0, $calc));
+                }
+
+                // Defensive: never exceed declared duration
+                if ($timeLeftSeconds > $exam->duration * 60) {
+                    $timeLeftSeconds = $exam->duration * 60;
+                }
+
+                $minutes = intdiv($timeLeftSeconds, 60);
+                $seconds = $timeLeftSeconds % 60;
+                $timeDisplay = sprintf('%d:%02d', $minutes, $seconds);
+
+                $warningClass = '';
+                $containerClass = '';
+                if ($timeLeftSeconds <= 300) {
+                    $warningClass = 'text-red-600';
+                    $containerClass = 'bg-red-50 border border-red-200';
+                } elseif ($timeLeftSeconds <= 600) {
+                    $warningClass = 'text-orange-600';
+                    $containerClass = 'bg-orange-50 border border-orange-200';
+                } else {
+                    $warningClass = 'text-green-600';
+                    $containerClass = 'bg-green-50 border border-green-200';
+                }
+            @endphp
+            <div class="{{ $containerClass }} rounded-lg p-4">
+                <div class="text-gray-800 font-semibold">Time Remaining</div>
+                <div id="timer" class="text-2xl font-bold {{ $warningClass }} {{ $timeLeftSeconds <= 300 ? 'timer-warning' : '' }}">
+                    {{ $timeDisplay }}
                 </div>
+                @if($timeLeftSeconds <= 300)
+                <div class="text-sm text-red-600 mt-1">⚠️ Less than 5 minutes left!</div>
+                @endif
             </div>
             @endif
         </div>
@@ -37,14 +80,23 @@
                 <div class="text-sm text-gray-600">Minutes</div>
             </div>
             <div class="text-center">
-                <div class="text-2xl font-bold text-purple-600">{{ $exam->questions->count() }}</div>
+                @php
+                    $questionCount = 0;
+                    if ($exam->exam_content) {
+                        $examContent = is_string($exam->exam_content) ? json_decode($exam->exam_content, true) : $exam->exam_content;
+                        $questionCount = count($examContent ?? []);
+                    } else {
+                        $questionCount = $exam->questions->count();
+                    }
+                @endphp
+                <div class="text-2xl font-bold text-purple-600">{{ $questionCount }}</div>
                 <div class="text-sm text-gray-600">Questions</div>
             </div>
         </div>
     </div>
 
     <!-- Exam Content -->
-    <form id="examForm" method="POST" action="{{ route('exams.submit', $exam->id) }}">
+    <form id="examForm" method="POST" action="{{ route('exams.submit', $exam->id) }}" enctype="multipart/form-data">
         @csrf
         @if(isset($attempt))
             <input type="hidden" name="attempt_id" value="{{ $attempt->id }}">
@@ -52,40 +104,86 @@
             <input type="hidden" name="attempt_id" value="{{ $ongoingAttempt->id }}">
         @endif
 
-        @if($exam->exam_type === 'mcq')
-            <!-- MCQ Questions -->
-            @foreach($exam->questions as $index => $question)
-            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-                <div class="flex justify-between items-start mb-4">
-                    <h3 class="text-lg font-semibold text-gray-900">
-                        Question {{ $index + 1 }}
-                    </h3>
-                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded">
-                        {{ $question->points }} points
-                    </span>
+        @if($exam->exam_type === 'mcq' || $exam->exam_type === 'text')
+            <!-- Mixed Questions (MCQ + Short Answer) -->
+            @php
+                // Check if questions are stored in exam_content JSON field (enhanced exam)
+                $questions = [];
+                if ($exam->exam_content) {
+                    $examContent = is_string($exam->exam_content) ? json_decode($exam->exam_content, true) : $exam->exam_content;
+                    $questions = $examContent ?? [];
+                } else {
+                    // Fallback to relationship questions (legacy)
+                    $questions = $exam->questions->toArray();
+                }
+                // Debug: Log questions count
+                \Log::info('Exam Questions Debug', ['count' => count($questions), 'questions' => $questions]);
+            @endphp
+            
+            @if(empty($questions))
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <div class="text-center py-8">
+                        <div class="text-gray-500 text-lg">No questions available for this exam.</div>
+                        <p class="text-gray-400 mt-2">Please contact your instructor.</p>
+                    </div>
                 </div>
-                
-                <p class="text-gray-700 mb-4">{{ $question->question_text }}</p>
-                
-                <div class="space-y-2">
-                    @php
-                        $options = json_decode($question->options, true);
-                        $savedAnswer = isset($ongoingAttempt) ? json_decode($ongoingAttempt->answers, true)['question_' . $question->id] ?? null : null;
-                    @endphp
+            @else
+                @foreach($questions as $index => $question)
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">
+                            Question {{ $index + 1 }}
+                            @if(($question['type'] ?? '') === 'multiple_choice')
+                                <span class="text-sm font-normal text-blue-600 ml-2">(Multiple Choice)</span>
+                            @elseif(($question['type'] ?? '') === 'short_answer')
+                                <span class="text-sm font-normal text-green-600 ml-2">(Short Answer)</span>
+                            @endif
+                        </h3>
+                        <span class="bg-blue-100 text-blue-800 text-sm font-medium px-2.5 py-0.5 rounded">
+                            {{ $question['points'] ?? 0 }} marks
+                        </span>
+                    </div>
                     
-                    @foreach($options as $optionIndex => $option)
-                    <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
-                        <input type="radio" 
-                               name="question_{{ $question->id }}" 
-                               value="{{ $optionIndex }}"
-                               {{ $savedAnswer == $optionIndex ? 'checked' : '' }}
-                               class="mr-3 text-blue-600 focus:ring-blue-500">
-                        <span class="text-gray-700">{{ $option }}</span>
-                    </label>
-                    @endforeach
+                    <p class="text-gray-700 mb-4">{{ $question['question'] ?? '' }}</p>
+                    
+                    @if(($question['type'] ?? '') === 'multiple_choice')
+                        <div class="space-y-2">
+                            @php
+                                $options = $question['options'] ?? [];
+                                $questionId = $question['id'] ?? $index + 1;
+                                $savedAnswer = isset($ongoingAttempt) ? (($ongoingAttempt->answers)['question_' . $questionId] ?? null) : null;
+                            @endphp
+                            
+                            @foreach($options as $optionIndex => $option)
+                            <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
+                                <input type="radio" 
+                                       name="question_{{ $questionId }}" 
+                                       value="{{ $optionIndex }}"
+                                       {{ $savedAnswer == $optionIndex ? 'checked' : '' }}
+                                       class="mr-3 text-blue-600 focus:ring-blue-500">
+                                <span class="text-gray-700">{{ $option }}</span>
+                            </label>
+                            @endforeach
+                        </div>
+                    @elseif(($question['type'] ?? '') === 'short_answer')
+                        <div>
+                            @php
+                                $questionId = $question['id'] ?? $index + 1;
+                                $savedText = isset($ongoingAttempt) ? (($ongoingAttempt->answers)['question_' . $questionId] ?? '') : '';
+                            @endphp
+                            <textarea name="question_{{ $questionId }}" 
+                                      rows="6" 
+                                      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 resize-vertical"
+                                      placeholder="Type your answer here...">{{ $savedText }}</textarea>
+                            <p class="text-sm text-gray-500 mt-2">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                This question will be manually graded by your instructor.
+                            </p>
+                        </div>
+                    @endif
                 </div>
-            </div>
-            @endforeach
+                @endforeach
+            @endif
 
         @elseif($exam->exam_type === 'file')
             <!-- File-based Exam -->
@@ -154,7 +252,7 @@
                               name="text_answer" 
                               rows="10" 
                               class="block w-full border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="Write your answer here...">{{ isset($ongoingAttempt) ? json_decode($ongoingAttempt->answers, true)['text_answer'] ?? '' : '' }}</textarea>
+                              placeholder="Write your answer here...">{{ isset($ongoingAttempt) ? (($ongoingAttempt->answers)['text_answer'] ?? '') : '' }}</textarea>
                 </div>
             </div>
         @endif
@@ -178,74 +276,67 @@
 </div>
 
 @if($exam->duration)
-<script>
-// Timer functionality
-let timeLeft = {{ $exam->duration * 60 }}; // Convert minutes to seconds
-
-// If there's an ongoing attempt, adjust time
-@if(isset($ongoingAttempt))
-    const startedAt = new Date('{{ $ongoingAttempt->started_at }}');
-    const now = new Date();
-    const elapsedSeconds = Math.floor((now - startedAt) / 1000);
-    timeLeft = Math.max(0, timeLeft - elapsedSeconds);
-@endif
-
-function updateTimer() {
-    const minutes = Math.floor(timeLeft / 60);
-    const seconds = timeLeft % 60;
-    
-    document.getElementById('timer').textContent = 
-        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    
-    if (timeLeft <= 0) {
-        alert('Time is up! Your exam will be submitted automatically.');
-        document.getElementById('examForm').submit();
-        return;
+@php
+    // Calculate remaining time for meta data only
+    $timeLeftSeconds = $exam->duration * 60;
+    $currentAttempt = $attempt ?? $ongoingAttempt ?? null;
+    if ($currentAttempt) {
+        $startedAt = \Carbon\Carbon::parse($currentAttempt->started_at);
+        $elapsedSeconds = now()->diffInSeconds($startedAt);
+        $timeLeftSeconds = max(0, ($exam->duration * 60) - $elapsedSeconds);
+        
+        // Auto-redirect if time is up
+        if ($timeLeftSeconds <= 0) {
+            echo '<script>
+                alert("Time is up! Redirecting to submit...");
+                window.location.href = "' . route('exams.submit', $exam->id) . '";
+            </script>';
+        }
     }
-    
-    timeLeft--;
-}
+@endphp
+<div id="examMeta"
+     data-time-left="{{ $timeLeftSeconds }}"
+     data-save-url="{{ route('exams.save-progress', $exam->id) }}"
+     data-exam-id="{{ $exam->id }}"
+     data-attempt-id="{{ $currentAttempt->id ?? '' }}">
+</div>
 
-// Update timer every second
-const timerInterval = setInterval(updateTimer, 1000);
-
-// Auto-submit when time runs out
-window.addEventListener('beforeunload', function() {
-    clearInterval(timerInterval);
-});
-</script>
+<!-- Server-side timer display with auto-refresh -->
+<meta http-equiv="refresh" content="60">
+<style>
+    .timer-warning { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+</style>
 @endif
 
+@section('scripts')
+@parent
+<!-- Use server-side timer instead of JavaScript for better security -->
 <script>
-// Save progress functionality
-document.getElementById('saveProgress')?.addEventListener('click', function() {
-    const formData = new FormData(document.getElementById('examForm'));
-    
-    fetch('{{ route('exams.save-progress', $exam->id) }}', {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+// Simplified JavaScript - only for UX, not for actual timing
+document.addEventListener('DOMContentLoaded', function() {
+    // Page leave warning
+    window.addEventListener('beforeunload', function(e) {
+        if (!document.querySelector('#examForm').submitted) {
+            e.preventDefault();
+            e.returnValue = 'Are you sure you want to leave? Your progress may be lost.';
+            return e.returnValue;
         }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert('Progress saved successfully!');
-        } else {
-            alert('Error saving progress. Please try again.');
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Error saving progress. Please try again.');
     });
-});
-
-// Confirm before leaving page
-window.addEventListener('beforeunload', function(e) {
-    e.preventDefault();
-    e.returnValue = '';
+    
+    // Auto-refresh every 60 seconds to sync with server
+    setTimeout(function() {
+        location.reload();
+    }, 60000);
+    
+    // Submit confirmation
+    const examForm = document.getElementById('examForm');
+    if (examForm) {
+        examForm.addEventListener('submit', function() {
+            this.submitted = true;
+        });
+    }
 });
 </script>
+@endsection
 @endsection

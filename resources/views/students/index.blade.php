@@ -2,7 +2,7 @@
 
 @section('title', 'Students Dashboard - InsightEdu')
 
-@push('styles')
+@section('additional-styles')
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
@@ -71,10 +71,10 @@
         transform: scale(1.05);
     }
 </style>
-@endpush
+@endsection
 
 @section('content')
-<div class="space-y-6">
+<div id="studentsPage" class="space-y-6" data-total-students="{{ $totalStudents ?? ($students->total() ?? $students->count()) }}">
     <!-- Header -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 fade-in">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -178,7 +178,7 @@
                     <input type="text" placeholder="Search students..."
                         class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors w-64">
                 </div>
-                <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                <select id="courseFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
                     <option value="">All Courses</option>
                     @if(isset($instructorCourses) && $instructorCourses->count() > 0)
                     @foreach($instructorCourses as $course)
@@ -188,7 +188,7 @@
                     <option disabled>No courses available</option>
                     @endif
                 </select>
-                <select class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
+                <select id="semesterFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 transition-colors">
                     <option>All Semesters</option>
                     <option>Spring 2024</option>
                     <option>Fall 2023</option>
@@ -245,8 +245,8 @@
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center">
                                 <div class="w-12 h-12 bg-{{ ['green', 'blue', 'purple', 'pink', 'yellow', 'indigo'][($student->id % 6)] }}-100 rounded-full flex items-center justify-center">
-                                    <span class="text-{{ ['green', 'blue', 'purple', 'pink', 'yellow', 'indigo'][($student->id % 6)] }}-600 font-semibold">
-                                        {{ strtoupper(substr($student->first_name, 0, 1) . substr($student->last_name, 0, 1)) }}
+                                    <span class="text-{{ ['green', 'blue', 'purple', 'pink', 'yellow', 'indigo'][($student->id % 6)] }}-600 font-semibold text-lg">
+                                        {{ strtoupper(substr($student->first_name,0,1)) }}{{ strtoupper(substr($student->last_name,0,1)) }}
                                     </span>
                                 </div>
                                 <div class="ml-4">
@@ -255,341 +255,34 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            CS{{ date('Y') }}{{ str_pad($student->id, 3, '0', STR_PAD_LEFT) }}
-                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">ID-{{ $student->id }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $student->courses_count ?? 0 }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm text-gray-900">{{ $student->courses->count() ?? 0 }} courses</div>
-                            <div class="text-xs text-gray-500">
-                                @if($student->courses && $student->courses->count() > 0)
-                                {{ $student->courses->take(3)->pluck('title')->map(function($title) { return Str::limit($title, 15); })->implode(', ') }}
-                                @if($student->courses->count() > 3)
-                                ...
-                                @endif
-                                @else
-                                No courses
-                                @endif
-                            </div>
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Active</span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            @php
-                            $gpa = rand(250, 400) / 100; // Simulated GPA
-                            $gpaColor = $gpa >= 3.5 ? 'green' : ($gpa >= 3.0 ? 'yellow' : 'red');
-                            @endphp
-                            <span class="text-sm font-medium text-{{ $gpaColor }}-600">{{ number_format($gpa, 2) }}</span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            @php
-                            $statuses = [
-                            ['label' => 'Active', 'color' => 'green'],
-                            ['label' => 'Honor Roll', 'color' => 'blue'],
-                            ['label' => 'At Risk', 'color' => 'red'],
-                            ['label' => 'Inactive', 'color' => 'gray']
-                            ];
-                            $status = $statuses[($student->id % 4)];
-                            @endphp
-                            <span class="bg-{{ $status['color'] }}-100 text-{{ $status['color'] }}-800 px-2 py-1 rounded-full text-xs font-medium">
-                                {{ $status['label'] }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {{ $student->created_at->diffForHumans() }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                            <div class="flex gap-2">
-                                <button onclick="viewStudentProfile({{ $student->id }})" class="text-blue-600 hover:text-blue-900">
-                                    <i class="fas fa-eye"></i>
-                                </button>
-                                <button onclick="messageStudent({{ $student->id }})" class="text-green-600 hover:text-green-900">
-                                    <i class="fas fa-envelope"></i>
-                                </button>
-                                <button onclick="viewGrades({{ $student->id }})" class="text-purple-600 hover:text-purple-900">
-                                    <i class="fas fa-chart-bar"></i>
-                                </button>
-                            </div>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $student->created_at?->format('M d, Y') }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                            <a href="#" class="text-indigo-600 hover:text-indigo-900">View</a>
+                            <a href="#" class="text-blue-600 hover:text-blue-900">Message</a>
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-12 text-center">
-                            <div class="flex flex-col items-center justify-center">
-                                <i class="fas fa-users text-gray-300 text-4xl mb-4"></i>
-                                <h3 class="text-lg font-medium text-gray-900 mb-2">No Students Found</h3>
-                                <p class="text-gray-500">There are no students enrolled in your courses yet.</p>
-                            </div>
-                        </td>
+                        <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">No students found.</td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-
-        <!-- Pagination -->
-        <div class="px-6 py-4 border-t border-gray-200">
-            <div class="flex items-center justify-between">
-                <div class="text-sm text-gray-700">
-                    Showing <span class="font-medium">{{ $students->firstItem() ?? 0 }}</span> to <span class="font-medium">{{ $students->lastItem() ?? 0 }}</span> of <span class="font-medium">{{ $students->total() ?? $students->count() }}</span> students
-                </div>
-                @if(method_exists($students, 'links'))
-                <div class="flex gap-2">
-                    {{ $students->links() }}
-                </div>
-                @else
-                <div class="flex gap-2">
-                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 transition-colors" disabled>Previous</button>
-                    <button class="px-3 py-1 bg-blue-600 text-white rounded text-sm">1</button>
-                    <button class="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50 transition-colors" disabled>Next</button>
-                </div>
-                @endif
-            </div>
-        </div>
+        @if(method_exists($students, 'links'))
+        <div class="px-6 py-4 border-t border-gray-100">{{ $students->links() }}</div>
+        @endif
     </div>
+
+    <!-- Any additional content blocks could go here -->
 </div>
 @endsection
-@push('scripts')
-<script>
-    // Filter functionality
-    function filterStudents(filter) {
-        document.querySelectorAll('.filter-btn').forEach(btn => {
-            btn.classList.remove('active');
-            btn.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
-        });
 
-        event.target.classList.add('active');
-        event.target.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
-
-        // In a real implementation, this would make an AJAX call to filter students
-        console.log(`Filtering students by: ${filter}`);
-
-        // For now, show visual feedback
-        const statusElement = document.createElement('div');
-        statusElement.className = 'fixed top-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-        statusElement.textContent = `Filtering by: ${filter.charAt(0).toUpperCase() + filter.slice(1).replace('-', ' ')}`;
-        document.body.appendChild(statusElement);
-
-        setTimeout(() => {
-            statusElement.remove();
-        }, 2000);
-    }
-
-    // Selection functionality
-    function toggleSelectAll() {
-        const selectAll = document.getElementById('selectAll');
-        const selectAllHeader = document.getElementById('selectAllHeader');
-        const checkboxes = document.querySelectorAll('.student-checkbox');
-        const bulkActions = document.getElementById('bulkActions');
-
-        // Sync both checkboxes
-        const isChecked = selectAll.checked || selectAllHeader.checked;
-        selectAll.checked = isChecked;
-        selectAllHeader.checked = isChecked;
-
-        checkboxes.forEach(checkbox => {
-            checkbox.checked = isChecked;
-        });
-
-        if (isChecked) {
-            bulkActions.classList.remove('hidden');
-            bulkActions.classList.add('flex');
-        } else {
-            bulkActions.classList.remove('flex');
-            bulkActions.classList.add('hidden');
-        }
-    }
-
-    // Individual student actions
-    function viewStudentProfile(studentId) {
-        alert(`Opening detailed profile for ${studentId}:
-            
-👤 Complete student information
-📊 Academic history and performance
-📋 Course enrollment details
-📈 Grade trends and analytics
-💬 Communication history
-📅 Attendance and participation
-🎯 Goals and achievements
-📄 Academic transcripts`);
-    }
-
-    function messageStudent(studentId) {
-        alert(`Opening message composer for ${studentId}:
-            
-📧 Send direct message
-📱 SMS notification option
-🔔 Priority level settings
-📎 Attach files
-📅 Schedule message
-📋 Message templates
-👥 CC other instructors
-📊 Track message status`);
-    }
-
-    function viewGrades(studentId) {
-        alert(`Opening grade overview for ${studentId}:
-            
-📊 All course grades
-📈 Performance trends
-📋 Assignment breakdown
-📅 Grade history timeline
-💯 GPA calculation
-📝 Instructor feedback
-🎯 Academic goals
-📄 Progress reports`);
-    }
-
-    // Bulk actions
-    function sendBulkMessage() {
-        alert(`Opening bulk message composer:
-            
-📧 Send to all students or selected
-📱 Multiple delivery options
-🔔 Priority and urgency settings
-📎 Attach files and resources
-📅 Schedule for optimal timing
-📋 Use message templates
-📊 Track delivery and engagement
-👥 Filter by course or status`);
-    }
-
-    function exportAllStudents() {
-        alert(`Exporting all student data:
-            
-📊 Complete student roster
-📈 Academic performance data
-📧 Contact information
-📋 Course enrollment history
-📄 Available formats: CSV, Excel, PDF
-🔒 Privacy-compliant export
-💾 Download starting...`);
-    }
-
-    function bulkMessage() {
-        const selected = document.querySelectorAll('.student-checkbox:checked').length;
-        alert(`Sending message to ${selected} selected students:
-            
-📧 Compose message for selected students
-📱 Choose delivery method
-🔔 Set priority level
-📎 Attach files
-📅 Schedule delivery
-📊 Track responses`);
-    }
-
-    function bulkExport() {
-        const selected = document.querySelectorAll('.student-checkbox:checked').length;
-        alert(`Exporting data for ${selected} selected students:
-            
-📊 Selected student data
-📈 Performance metrics
-📋 Course information
-📄 Multiple format options
-💾 Download starting...`);
-    }
-
-    function bulkEnroll() {
-        const selected = document.querySelectorAll('.student-checkbox:checked').length;
-        alert(`Enrolling ${selected} selected students:
-            
-📚 Choose target course
-📅 Select semester
-✅ Check prerequisites
-📧 Send enrollment notifications
-📋 Update student records`);
-    }
-
-    // Search functionality
-    document.querySelector('input[placeholder="Search students..."]').addEventListener('input', function(e) {
-        const searchTerm = e.target.value.toLowerCase();
-        const studentRows = document.querySelectorAll('.student-row');
-
-        studentRows.forEach(row => {
-            const studentName = row.querySelector('.text-sm.font-medium')?.textContent.toLowerCase() || '';
-            const studentEmail = row.querySelector('.text-sm.text-gray-500')?.textContent.toLowerCase() || '';
-            const studentId = row.querySelector('td:nth-child(3)')?.textContent.toLowerCase() || '';
-
-            if (studentName.includes(searchTerm) || studentEmail.includes(searchTerm) || studentId.includes(searchTerm)) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        });
-
-        // Update visible count
-        const visibleRows = document.querySelectorAll('.student-row[style=""], .student-row:not([style])').length;
-        const countElement = document.querySelector('.text-gray-600.text-sm');
-        if (countElement) {
-            const totalStudents = {
-                {
-                    $totalStudents ?? 0
-                }
-            };
-            countElement.textContent = `Showing ${visibleRows} of ${totalStudents} students${searchTerm ? ' (filtered)' : ''}`;
-        }
-    });
-
-    // Update bulk actions visibility when individual checkboxes change
-    document.querySelectorAll('.student-checkbox').forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            const anyChecked = document.querySelectorAll('.student-checkbox:checked').length > 0;
-            const bulkActions = document.getElementById('bulkActions');
-
-            if (anyChecked) {
-                bulkActions.classList.remove('hidden');
-                bulkActions.classList.add('flex');
-            } else {
-                bulkActions.classList.remove('flex');
-                bulkActions.classList.add('hidden');
-            }
-
-            // Update select all checkboxes
-            const allCheckboxes = document.querySelectorAll('.student-checkbox');
-            const checkedCheckboxes = document.querySelectorAll('.student-checkbox:checked');
-            const allSelected = allCheckboxes.length === checkedCheckboxes.length;
-            document.getElementById('selectAll').checked = allSelected;
-            document.getElementById('selectAllHeader').checked = allSelected;
-        });
-    });
-
-    // Course filter change handler
-    document.querySelector('select').addEventListener('change', function(e) {
-        const courseId = e.target.value;
-
-        // Show loading state
-        const statusElement = document.createElement('div');
-        statusElement.className = 'fixed top-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-        statusElement.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Filtering by course...';
-        document.body.appendChild(statusElement);
-
-        // In a real implementation, this would make an AJAX call to filter by course
-        setTimeout(() => {
-            statusElement.remove();
-            const notification = document.createElement('div');
-            notification.className = 'fixed top-4 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-            notification.textContent = courseId ? 'Filtered by selected course' : 'Showing all courses';
-            document.body.appendChild(notification);
-
-            setTimeout(() => {
-                notification.remove();
-            }, 2000);
-        }, 1000);
-    });
-
-    // Add real-time stats updates (simulated)
-    function updateStats() {
-        const statsCards = document.querySelectorAll('.stats-card, .bg-green-500, .bg-yellow-500, .bg-red-500');
-
-        statsCards.forEach(card => {
-            card.style.transform = 'scale(1.02)';
-            setTimeout(() => {
-                card.style.transform = 'scale(1)';
-            }, 200);
-        });
-    }
-
-    // Simulate periodic stats updates
-    setInterval(updateStats, 30000); // Update every 30 seconds
-</script>
-@endpush
-
-</div>
+@section('scripts')
+@vite('resources/js/pages/students-index.js')
 @endsection

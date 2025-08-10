@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use App\Models\Course;
 use App\Models\Announcement;
 
@@ -37,10 +40,10 @@ class AnnouncementController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        // Get courses taught by this instructor
-        $courses = Course::where('instructor_id', $user->id)->get();
+    // Get courses taught by this instructor
+    $courses = Course::where('instructor_id', $user->id)->get();
 
-        return view('announcements.create', compact('courses'));
+    return view('announcements.create_simple', compact('courses'));
     }
 
     public function store(Request $request)
@@ -63,12 +66,15 @@ class AnnouncementController extends Controller
             ->where('instructor_id', $user->id)
             ->firstOrFail();
 
-        Announcement::create([
+    $announcement = Announcement::create([
             'title' => $request->title,
             'content' => $request->content,
             'course_id' => $request->course_id,
             'instructor_id' => $user->id
         ]);
+
+    // Notify all enrolled students in this course
+    $this->notifyEnrolledStudentsOfAnnouncement($announcement, $course);
 
         return redirect()->route('announcements.index')
             ->with('success', 'Announcement created successfully!');
@@ -95,5 +101,45 @@ class AnnouncementController extends Controller
         }
 
         return view('announcements.show', compact('announcement'));
+    }
+
+    private function notifyEnrolledStudentsOfAnnouncement(Announcement $announcement, Course $course): void
+    {
+        try {
+            $students = DB::table('course_enrollments')
+                ->join('users', 'course_enrollments.user_id', '=', 'users.id')
+                ->where('course_enrollments.course_id', $course->id)
+                ->where('users.role', 'student')
+                ->select('users.id as user_id', 'users.name as user_name')
+                ->get();
+
+            foreach ($students as $student) {
+                DB::table('notifications')->insert([
+                    'id' => Str::uuid(),
+                    'type' => 'App\\Notifications\\AnnouncementCreated',
+                    'notifiable_type' => 'App\\Models\\User',
+                    'notifiable_id' => $student->user_id,
+                    'data' => json_encode([
+                        'announcement_id' => $announcement->id,
+                        'title' => $announcement->title,
+                        'course_id' => $course->id,
+                        'course_title' => $course->title,
+                        'instructor_name' => Auth::user()->name,
+                        'message' => "New announcement: '{$announcement->title}' in {$course->title}",
+                    ]),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+            Log::info('Announcement notifications sent', [
+                'announcement_id' => $announcement->id,
+                'students_notified' => $students->count(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to send announcement notifications', [
+                'announcement_id' => $announcement->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

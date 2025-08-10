@@ -17,26 +17,66 @@ class GradeController extends Controller
     {
         $user = Auth::user();
 
-        // Get instructor's courses and related data
-        $courses = Course::where('instructor_id', $user->id)->with('students', 'assignments')->get();
+        // Fetch all instructor courses (for dropdown)
+        $courses = Course::where('instructor_id', $user->id)->with('students')->get();
 
-        // Get all students from instructor's courses
-        $students = collect();
-        foreach ($courses as $course) {
-            $students = $students->merge($course->students);
+        if ($courses->isEmpty()) {
+            // No courses yet – return view with empty datasets
+            return view('gradebook.index', [
+                'user' => $user,
+                'courses' => collect(),
+                'students' => collect(),
+                'assignments' => collect(),
+                'grades' => collect(),
+                'classAvg' => 0,
+                // analytics sample data kept below
+                'gradeDistribution' => ['labels' => [], 'values' => []],
+                'performanceTrend' => ['labels' => [], 'values' => []],
+                'highestGrade' => ['grade' => 0, 'student_name' => null],
+                'studentsAtRisk' => collect(),
+                'classTrend' => ['change' => '0'],
+                'assignmentAnalysis' => [],
+                'latestAssignmentAvg' => 0,
+                'selectedCourseId' => null,
+            ]);
         }
-        $students = $students->unique('id');
 
-        // Get all assignments from instructor's courses
-        $assignments = Assignment::whereIn('course_id', $courses->pluck('id'))->with(['course', 'submissions'])->get();
+        $requestedCourseId = request()->query('course_id');
+        $selectedCourse = $courses->first();
+        if ($requestedCourseId) {
+            $candidate = $courses->firstWhere('id', (int)$requestedCourseId);
+            if ($candidate) {
+                $selectedCourse = $candidate;
+            }
+        }
+        $selectedCourseId = $selectedCourse->id;
 
-        // Get grades from database
-        $grades = Grade::whereIn('course_id', $courses->pluck('id'))
+        // Students only from selected course
+        $students = $selectedCourse->students; // already eager loaded
+
+        // Assignments only from selected course
+        $assignments = Assignment::where('course_id', $selectedCourseId)
+            ->with(['course', 'submissions'])
+            ->get();
+
+        // Grades only for selected course
+        $grades = Grade::where('course_id', $selectedCourseId)
             ->with(['student', 'course'])
             ->get();
 
-        // Calculate actual class average from database
         $classAvg = $grades->whereNotNull('grade')->avg('grade') ?? 0;
+
+        // Central definition of assignment types & max points (kept in controller for now; could move to config)
+        $assignmentTypes = [
+            'midterm' => 25,
+            'final' => 40,
+            'quiz1' => 15,
+            'quiz2' => 15,
+            'quiz3' => 15,
+            'assignment' => 5,
+            'presentation' => 8,
+            'attendance' => 7,
+        ];
 
         // Sample data for gradebook analytics
         $gradeDistribution = [
@@ -110,8 +150,70 @@ class GradeController extends Controller
             'studentsAtRisk',
             'classTrend',
             'assignmentAnalysis',
-            'latestAssignmentAvg'
+            'latestAssignmentAvg',
+            'selectedCourseId',
+            'assignmentTypes'
         ));
+    }
+
+    /**
+     * AJAX: Return gradebook data for a specific course (instructor only)
+     */
+    public function courseData(Request $request)
+    {
+        $user = Auth::user();
+        $courseId = (int)$request->query('course_id');
+        if (!$courseId) {
+            return response()->json(['success' => false, 'message' => 'course_id required'], 422);
+        }
+        $course = Course::where('id', $courseId)->where('instructor_id', $user->id)->with('students')->first();
+        if (!$course) {
+            return response()->json(['success' => false, 'message' => 'Course not found or unauthorized'], 404);
+        }
+        $grades = Grade::where('course_id', $courseId)->get();
+
+        $assignmentTypes = [
+            'midterm' => 25,
+            'final' => 40,
+            'quiz1' => 15,
+            'quiz2' => 15,
+            'quiz3' => 15,
+            'assignment' => 5,
+            'presentation' => 8,
+            'attendance' => 7,
+        ];
+
+        $studentPayload = $course->students->map(function ($student) use ($grades, $assignmentTypes, $courseId) {
+            $g = $grades->where('student_id', $student->id)->keyBy('assignment_type');
+            $gradeMap = [];
+            foreach ($assignmentTypes as $type => $max) {
+                $gradeMap[$type] = [
+                    'grade' => optional($g->get($type))->grade,
+                    'max_points' => $max,
+                ];
+            }
+            return [
+                'id' => $student->id,
+                'first_name' => $student->first_name,
+                'last_name' => $student->last_name,
+                'email' => $student->email,
+                'grades' => $gradeMap,
+            ];
+        })->values();
+
+        $classAvg = $grades->whereNotNull('grade')->avg('grade') ?? 0;
+
+        return response()->json([
+            'success' => true,
+            'course_id' => $courseId,
+            'students' => $studentPayload,
+            'assignment_types' => $assignmentTypes,
+            'class_avg' => $classAvg,
+            'counts' => [
+                'students' => $course->students->count(),
+                'assignments' => count($assignmentTypes)
+            ]
+        ]);
     }
 
     /**
@@ -242,7 +344,8 @@ class GradeController extends Controller
                 'grades' => [],
                 'average' => 0,
                 'total_points' => 0,
-                'earned_points' => 0
+                'earned_points' => 0,
+                'assignments' => []
             ];
 
             // Get grades for this course
@@ -277,6 +380,31 @@ class GradeController extends Controller
                 }
                 $courseGrades[$course->id]['total_points'] += $maxPoints;
             }
+
+            // Build per-assignment details for this course (for the view)
+            $courseAssignments = [];
+            foreach ($course->assignments as $assignment) {
+                // Find the student's latest submission for this assignment (relations are eager-loaded)
+                $submission = $assignment->submissions->where('student_id', $user->id)
+                    ->sortByDesc('submitted_at')
+                    ->first();
+
+                $gradeValue = $submission?->grade;
+                $maxPoints = $assignment->marks ?? 100;
+                $percentage = ($gradeValue !== null && $maxPoints > 0)
+                    ? ($gradeValue / $maxPoints) * 100
+                    : null;
+
+                $courseAssignments[] = [
+                    'assignment' => $assignment,
+                    'grade' => $gradeValue,
+                    'max_points' => $maxPoints,
+                    'percentage' => $percentage,
+                    'submission' => $submission,
+                ];
+            }
+
+            $courseGrades[$course->id]['assignments'] = $courseAssignments;
 
             // Calculate course average
             if ($courseGrades[$course->id]['total_points'] > 0) {

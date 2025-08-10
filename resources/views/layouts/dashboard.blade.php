@@ -350,7 +350,7 @@
     @include('components.notification-popup')
 
     <!-- Common Scripts -->
-    @include('components.dashboard-scripts')
+        @vite('resources/js/dashboard.js')
 
     <!-- Page Specific Scripts -->
     @yield('scripts')

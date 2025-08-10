@@ -43,7 +43,7 @@
     </style>
 </head>
 
-<body class="gradient-bg min-h-screen flex items-center justify-center p-4">
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4" @if(session('error')) data-session-error="{{ e(session('error')) }}" @endif @if(session('success')) data-session-success="{{ e(session('success')) }}" @endif>
     <div class="w-full max-w-md">
         <!-- Header -->
         <div class="text-center mb-8">
@@ -248,23 +248,8 @@
             </div>
         </div>
     </div>
-    <script src="{{ asset('js/registration.js') }}"></script>
-    @if (session('error'))
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var errorMessage = @json(session('error'));
-            alert(errorMessage);
-        });
-    </script>
-    @endif
-    @if (session('success'))
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var successMessage = @json(session('success'));
-            alert('Successfully registered! ' + successMessage);
-        });
-    </script>
-    @endif
+    @vite('resources/js/pages/auth-registration.js')
+    {{-- Session alerts handled by auth-registration.js via body data attributes --}}
 </body>
 
 </html>

@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Models\EmailVerification;
 use App\Mail\OTPVerification;
 use App\Mail\PasswordResetMail;
+use App\Http\Requests\Auth\LoginRequest; // added
+use App\Actions\Auth\PerformLogin; // added
 
 class AuthController extends Controller
 {
@@ -37,42 +39,29 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(LoginRequest $request, PerformLogin $performLogin)
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-            'role' => 'required|in:student,instructor,admin',
-        ]);
+        $validated = $request->validated();
+        $user = $performLogin->handle($validated, $validated['role']);
 
-        $credentials = $request->only('email', 'password');
-        $credentials['role'] = $request->role;
-
-        if (Auth::attempt($credentials)) {
-            $user = Auth::user();
-
-            // Check if email is verified
-            if (!$user->email_verified) {
-                Auth::logout();
-                session(['verification_email' => $request->email]);
-                return redirect()->route('email.verify.form')
-                    ->with('error', 'Please verify your email before logging in.');
-            }
-
-            $request->session()->regenerate();
-
-            // Redirect based on user role
-            if ($user->role === 'student') {
-                return redirect()->route('student.dashboard');
-            } elseif ($user->role === 'instructor') {
-                return redirect()->route('instructor.dashboard');
-            }
-            return redirect()->intended('/');
+        if (!$user) {
+            return back()->withErrors(['email' => 'Invalid credentials for the selected role.']);
         }
 
-        return back()->withErrors([
-            'email' => 'Invalid credentials for the selected role.',
-        ]);
+        if (!$user->email_verified) {
+            Auth::logout();
+            session(['verification_email' => $validated['email']]);
+            return redirect()->route('email.verify.form')
+                ->with('error', 'Please verify your email before logging in.');
+        }
+
+        $request->session()->regenerate();
+
+        return match ($user->role) {
+            'student' => redirect()->route('student.dashboard'),
+            'instructor' => redirect()->route('instructor.dashboard'),
+            default => redirect()->intended('/'),
+        };
     }
 
     /**

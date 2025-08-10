@@ -252,53 +252,7 @@
         </main>
     </div>
 
-    <!-- JavaScript for sidebar and dropdown functionality -->
-    <script>
-        // Mobile menu toggle
-        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-        const sidebar = document.getElementById('sidebar');
-        const sidebarOverlay = document.getElementById('sidebar-overlay');
-
-        mobileMenuBtn.addEventListener('click', function() {
-            sidebar.classList.toggle('sidebar-hidden');
-            sidebarOverlay.classList.toggle('hidden');
-        });
-
-        // Close sidebar when clicking overlay
-        sidebarOverlay.addEventListener('click', function() {
-            sidebar.classList.add('sidebar-hidden');
-            sidebarOverlay.classList.add('hidden');
-        });
-
-        // User menu dropdown
-        const userMenuBtn = document.getElementById('user-menu-btn');
-        const userMenu = document.getElementById('user-menu');
-
-        if (userMenuBtn && userMenu) {
-            userMenuBtn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                userMenu.classList.toggle('hidden');
-            });
-
-            // Close dropdown when clicking outside
-            document.addEventListener('click', function() {
-                userMenu.classList.add('hidden');
-            });
-        }
-
-        // Handle responsive sidebar
-        function handleResize() {
-            if (window.innerWidth >= 1024) {
-                sidebar.classList.remove('sidebar-hidden');
-                sidebarOverlay.classList.add('hidden');
-            } else {
-                sidebar.classList.add('sidebar-hidden');
-            }
-        }
-
-        window.addEventListener('resize', handleResize);
-        handleResize(); // Call on load
-    </script>
+    @vite('resources/js/layouts/sidebar-layout.js')
 
     @yield('scripts')
 </body>

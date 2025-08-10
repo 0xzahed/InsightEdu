@@ -107,8 +107,7 @@
                     </div>
                     <div class="mt-2">
                         <div class="bg-gray-200 rounded-full h-2">
-                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                                style="width: {{ min($average, 100) }}%"></div>
+                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" data-width="{{ min($average, 100) }}"></div>
                         </div>
                     </div>
                 </div>
@@ -129,7 +128,7 @@
     @foreach($courseGrades as $courseData)
     @php
     $course = $courseData['course'];
-    $assignments = $courseData['assignments'];
+    $assignments = $courseData['assignments'] ?? [];
     @endphp
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-6">
         <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6">
@@ -226,6 +225,38 @@
                         </td>
                     </tr>
                     @endforeach
+                    @php
+                        // Aggregate simple exam/assignment style categories from fixed types if present in grades array
+                        // courseGrades structure earlier contains fixed grade types (midterm, final, quiz1.. etc.)
+                        $fixedGradeSet = collect($courseData['grades'] ?? []);
+                        $examTotal = 0; $examEarned = 0; $assignmentTotal = 0; $assignmentEarned = 0;
+                        $examKeys = ['midterm'=>25,'final'=>40,'quiz1'=>15,'quiz2'=>15,'quiz3'=>15,'presentation'=>8];
+                        $assignmentKeys = ['assignment'=>5,'attendance'=>7];
+                        foreach($examKeys as $k=>$max){
+                            $examTotal += $max; $g=$fixedGradeSet->firstWhere('assignment_type',$k)['grade'] ?? null; if($g!==null){ $examEarned += $g; }
+                        }
+                        foreach($assignmentKeys as $k=>$max){
+                            $assignmentTotal += $max; $g=$fixedGradeSet->firstWhere('assignment_type',$k)['grade'] ?? null; if($g!==null){ $assignmentEarned += $g; }
+                        }
+                        $examPct = $examTotal>0 ? ($examEarned/$examTotal)*100 : null;
+                        $assignPct = $assignmentTotal>0 ? ($assignmentEarned/$assignmentTotal)*100 : null;
+                    @endphp
+                    <tr class="bg-gray-50">
+                        <td class="px-6 py-4 font-semibold text-gray-700">Exam Summary</td>
+                        <td class="px-6 py-4 text-center text-sm text-gray-500">—</td>
+                        <td class="px-6 py-4 text-center text-sm font-medium text-gray-900">{{ $examEarned }} / {{ $examTotal }}</td>
+                        <td class="px-6 py-4 text-center">@if($examEarned) <span class="font-semibold {{ getGradeColorClass($examPct) }}">{{ $examEarned }}</span> @else <span class="text-gray-400">-</span> @endif</td>
+                        <td class="px-6 py-4 text-center">@if($examPct) <span class="font-semibold {{ getGradeColorClass($examPct) }}">{{ number_format($examPct,1) }}%</span> @else <span class="text-gray-400">-</span> @endif</td>
+                        <td class="px-6 py-4 text-center text-sm text-gray-500">—</td>
+                    </tr>
+                    <tr class="bg-gray-50">
+                        <td class="px-6 py-4 font-semibold text-gray-700">Assignment & Attendance Summary</td>
+                        <td class="px-6 py-4 text-center text-sm text-gray-500">—</td>
+                        <td class="px-6 py-4 text-center text-sm font-medium text-gray-900">{{ $assignmentEarned }} / {{ $assignmentTotal }}</td>
+                        <td class="px-6 py-4 text-center">@if($assignmentEarned) <span class="font-semibold {{ getGradeColorClass($assignPct) }}">{{ $assignmentEarned }}</span> @else <span class="text-gray-400">-</span> @endif</td>
+                        <td class="px-6 py-4 text-center">@if($assignPct) <span class="font-semibold {{ getGradeColorClass($assignPct) }}">{{ number_format($assignPct,1) }}%</span> @else <span class="text-gray-400">-</span> @endif</td>
+                        <td class="px-6 py-4 text-center text-sm text-gray-500">—</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -240,6 +271,11 @@
         </div>
     </div>
 </div>
+
+<!-- Embedded JSON data for charts -->
+<script id="grade-dist-data" type="application/json">{!! json_encode(array_values($gradeRanges)) !!}</script>
+<script id="perf-labels-data" type="application/json">{!! json_encode($performanceTrend['labels']) !!}</script>
+<script id="perf-values-data" type="application/json">{!! json_encode($performanceTrend['values']) !!}</script>
 
 @php
 function getGradeColorClass($percentage) {
@@ -277,124 +313,5 @@ return 'bg-red-100 text-red-800';
 
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-    // Grade Distribution Chart
-    const gradeDistCtx = document.getElementById('gradeDistributionChart').getContext('2d');
-    const gradeDistChart = new Chart(gradeDistCtx, {
-        type: 'doughnut',
-        data: {
-            labels: ['A', 'B', 'C', 'D', 'F'],
-            datasets: [{
-                data: {
-                    !!json_encode(array_values($gradeRanges)) !!
-                },
-                backgroundColor: [
-                    '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#6b7280'
-                ],
-                borderWidth: 2,
-                borderColor: '#ffffff'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom'
-                }
-            }
-        }
-    });
-
-    // Performance Trend Chart
-    const perfTrendCtx = document.getElementById('performanceTrendChart').getContext('2d');
-    const perfTrendChart = new Chart(perfTrendCtx, {
-        type: 'line',
-        data: {
-            labels: {
-                !!json_encode($performanceTrend['labels']) !!
-            },
-            datasets: [{
-                label: 'My Performance',
-                data: {
-                    !!json_encode($performanceTrend['values']) !!
-                },
-                borderColor: '#3b82f6',
-                backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                borderWidth: 3,
-                fill: true,
-                tension: 0.4,
-                pointBackgroundColor: '#3b82f6',
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 2,
-                pointRadius: 5
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: false
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: false,
-                    min: 60,
-                    max: 100,
-                    ticks: {
-                        callback: function(value) {
-                            return value + '%';
-                        }
-                    }
-                }
-            }
-        }
-    });
-
-    // Utility Functions
-    function downloadTranscript() {
-        showToast('Downloading transcript...', 'info');
-        // Implement download functionality
-    }
-
-    function printGrades() {
-        window.print();
-    }
-
-    // Toast Notification Function
-    function showToast(message, type = 'info') {
-        const toast = document.createElement('div');
-        toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg text-white font-medium transition-all duration-300 transform translate-x-full`;
-
-        switch (type) {
-            case 'success':
-                toast.className += ' bg-green-600';
-                break;
-            case 'error':
-                toast.className += ' bg-red-600';
-                break;
-            case 'info':
-                toast.className += ' bg-blue-600';
-                break;
-        }
-
-        toast.textContent = message;
-        document.body.appendChild(toast);
-
-        // Show toast
-        setTimeout(() => {
-            toast.classList.remove('translate-x-full');
-        }, 100);
-
-        // Hide toast
-        setTimeout(() => {
-            toast.classList.add('translate-x-full');
-            setTimeout(() => {
-                document.body.removeChild(toast);
-            }, 300);
-        }, 3000);
-    }
-</script>
+@vite('resources/js/pages/gradebook-student.js')
 @endsection

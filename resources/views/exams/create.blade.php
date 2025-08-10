@@ -36,7 +36,7 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2">Exam Type *</label>
                     <select name="exam_type" id="examType" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500" required onchange="toggleExamType()">
                         <option value="">Select exam type</option>
-                        <option value="mcq">Multiple Choice Questions (MCQ)</option>
+                        <option value="mcq">Mixed Questions (MCQ + Short Answer)</option>
                         <option value="file">File-based Exam</option>
                         <option value="text">Text-based Exam</option>
                     </select>
@@ -49,9 +49,10 @@
                 </div>
                 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Total Points</label>
-                    <input type="number" name="total_points" value="100" min="1" 
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Total Marks</label>
+                    <input type="number" name="total_points" id="totalPoints" placeholder="Auto-calculated" min="1" 
                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
+                    <p class="text-sm text-gray-500 mt-1">Leave blank to auto-calculate from questions</p>
                 </div>
                 
                 <div class="md:col-span-2">
@@ -62,52 +63,59 @@
             </div>
         </div>
 
-        <!-- MCQ Section (Hidden by default) -->
-        <div id="mcqSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 hidden">
+    @php $initialType = old('exam_type'); @endphp
+    <!-- Mixed Questions Section -->
+    <div id="mcqSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 {{ ($initialType === 'mcq') ? '' : 'hidden' }}">
             <div class="flex justify-between items-center mb-6">
                 <h2 class="text-xl font-semibold text-gray-800">
-                    <i class="fas fa-list-ul text-blue-600 mr-2"></i>Multiple Choice Questions
+                    <i class="fas fa-list-ul text-blue-600 mr-2"></i>Exam Questions
                 </h2>
-                <button type="button" onclick="addMCQQuestion()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <i class="fas fa-plus mr-2"></i>Add Question
-                </button>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="addQuestion('multiple_choice')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Add MCQ
+                    </button>
+                    <button type="button" onclick="addQuestion('short_answer')" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Add Short Answer
+                    </button>
+                </div>
             </div>
             
-            <div id="mcqQuestions" class="space-y-6">
-                <!-- MCQ questions will be added dynamically -->
+            <div id="questionsContainer" class="space-y-6">
+                <!-- Questions will be added dynamically -->
+            </div>
+            
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                <div class="flex justify-between items-center">
+                    <span class="font-medium text-gray-700">Total Points:</span>
+                    <span id="calculatedTotal" class="text-xl font-bold text-indigo-600">0</span>
+                </div>
             </div>
         </div>
 
-        <!-- File Upload Section (Hidden by default) -->
-        <div id="fileSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 hidden">
+        <!-- File Upload Section -->
+    <div id="fileSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 {{ ($initialType === 'file') ? '' : 'hidden' }}">
             <h2 class="text-xl font-semibold text-gray-800 mb-6">
                 <i class="fas fa-file-upload text-green-600 mr-2"></i>File-based Exam
             </h2>
             
             <div class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Exam File</label>
-                    <input type="file" name="exam_file" id="examFile" accept=".pdf,.doc,.docx,.txt" 
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Exam Instructions File (Optional)</label>
+                    <input type="file" name="exam_file" accept=".pdf,.doc,.docx,.txt" 
                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
-                    <p class="text-sm text-gray-500 mt-1">Upload PDF, Word document, or text file</p>
+                    <p class="text-sm text-gray-500 mt-1">Upload instructions file that students can download</p>
                 </div>
                 
-                <div class="flex items-center">
-                    <input type="checkbox" id="useGoogleDrive" name="use_google_drive" value="1" class="mr-3">
-                    <label for="useGoogleDrive" class="text-sm text-gray-700">Upload to Google Drive</label>
-                </div>
-                
-                <div id="googleDriveSection" class="hidden">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Google Drive URL</label>
-                    <input type="url" name="google_drive_url" placeholder="https://drive.google.com/file/d/..." 
-                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
-                    <p class="text-sm text-gray-500 mt-1">Or paste the Google Drive link directly</p>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">OR Written Instructions</label>
+                    <textarea name="exam_content" rows="6" placeholder="Type exam instructions here..." 
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500"></textarea>
                 </div>
             </div>
         </div>
 
-        <!-- Text Section (Hidden by default) -->
-        <div id="textSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 hidden">
+        <!-- Text Section -->
+    <div id="textSection" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 {{ ($initialType === 'text') ? '' : 'hidden' }}">
             <h2 class="text-xl font-semibold text-gray-800 mb-6">
                 <i class="fas fa-align-left text-purple-600 mr-2"></i>Text-based Exam
             </h2>
@@ -119,13 +127,30 @@
             </div>
         </div>
 
-        <!-- Schedule (Optional) -->
+        <!-- Access Control & Schedule -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
             <h2 class="text-xl font-semibold text-gray-800 mb-6">
-                <i class="fas fa-calendar text-indigo-600 mr-2"></i>Schedule (Optional)
+                <i class="fas fa-cog text-indigo-600 mr-2"></i>Settings
             </h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Access Control</label>
+                    <select name="access_control" id="accessControl" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
+                        <option value="all_students">All Enrolled Students</option>
+                        <option value="cohort_only">Selected Cohorts Only</option>
+                    </select>
+                </div>
+                
+                <!-- Cohort Selection (Hidden by default) -->
+                <div id="cohortSelection" class="hidden col-span-2" data-endpoint="{{ route('courses.groups.index', ['course' => '__COURSE__']) }}">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Cohorts</label>
+                    <div id="cohortList" class="border border-gray-300 rounded-lg p-4 max-h-40 overflow-y-auto text-sm text-gray-500 italic">
+                        Select a course first to load cohorts.
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Select one or more cohorts that can access this exam.</p>
+                </div>
+                
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Start Date & Time</label>
                     <input type="datetime-local" name="start_datetime" 
@@ -137,6 +162,33 @@
                     <input type="datetime-local" name="end_datetime" 
                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
                 </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Release Results</label>
+                    <input type="datetime-local" name="release_results_at" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
+                    <p class="text-sm text-gray-500 mt-1">Leave blank to release immediately</p>
+                </div>
+            </div>
+            
+            <!-- Options -->
+            <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                <label class="flex items-center">
+                    <input type="checkbox" name="auto_submit" checked class="mr-2">
+                    <span class="text-sm text-gray-700">Auto-submit on timeout</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" name="shuffle_questions" class="mr-2">
+                    <span class="text-sm text-gray-700">Shuffle questions</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" name="shuffle_answers" class="mr-2">
+                    <span class="text-sm text-gray-700">Shuffle MCQ options</span>
+                </label>
+                <label class="flex items-center">
+                    <input type="checkbox" name="allow_late_submission" class="mr-2">
+                    <span class="text-sm text-gray-700">Allow late submission</span>
+                </label>
             </div>
         </div>
 
@@ -149,117 +201,99 @@
                 Save as Draft
             </button>
             <button type="submit" name="action" value="publish" class="px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
-                Create Exam
+                Create & Publish
             </button>
         </div>
     </form>
 </div>
 
-<script>
-let questionCount = 0;
+@section('scripts')
+    @vite('resources/js/pages/exams-create.js')
+    <script>
+        // Fallback init (runs after Vite modules). Ensures correct section shows even if early DOMContentLoaded missed.
+        (function ensureExamTypeInit(){
+            const select = document.getElementById('examType');
+            if(!select) return;
+            function apply(){
+                if (typeof toggleExamType === 'function') {
+                    toggleExamType();
+                } else {
+                    // Manual fallback if JS bundle failed to define function
+                    const val = select.value;
+                    const map = { mcq: 'mcqSection', file: 'fileSection', text: 'textSection'};
+                    ['mcqSection','fileSection','textSection'].forEach(id=>{
+                        const el=document.getElementById(id); if(el) el.classList.add('hidden');
+                    });
+                    if(map[val]){ const el=document.getElementById(map[val]); if(el) el.classList.remove('hidden'); }
+                }
+            }
+            // Run on ready & on change
+            window.addEventListener('load', apply);
+            setTimeout(apply, 150); // safety delay
+            select.addEventListener('change', apply);
+        })();
+        // Diagnostic message if builder section never appears
+        window.addEventListener('load', ()=>{
+            const sel = document.getElementById('examType');
+            if(!sel) return;
+            if(sel.value==='mcq' && document.getElementById('mcqSection').classList.contains('hidden')){
+                console.warn('Exam question builder failed to show. Check Vite build or JS console errors.');
+            }
+        });
+        // Dynamic cohort loader (progressive enhancement)
+        document.addEventListener('DOMContentLoaded', () => {
+            const courseSelect = document.querySelector('select[name="course_id"]');
+            const accessControl = document.getElementById('accessControl');
+            const cohortSelection = document.getElementById('cohortSelection');
+            const cohortList = document.getElementById('cohortList');
+            const endpointTemplate = cohortSelection?.dataset.endpoint;
 
-function toggleExamType() {
-    const examType = document.getElementById('examType').value;
-    const mcqSection = document.getElementById('mcqSection');
-    const fileSection = document.getElementById('fileSection');
-    const textSection = document.getElementById('textSection');
-    
-    // Hide all sections
-    mcqSection.classList.add('hidden');
-    fileSection.classList.add('hidden');
-    textSection.classList.add('hidden');
-    
-    // Show relevant section
-    if (examType === 'mcq') {
-        mcqSection.classList.remove('hidden');
-    } else if (examType === 'file') {
-        fileSection.classList.remove('hidden');
-    } else if (examType === 'text') {
-        textSection.classList.remove('hidden');
-    }
-}
+            function loadCohorts(courseId) {
+                if (!endpointTemplate || !courseId) { return; }
+                cohortList.innerHTML = '<p class="text-gray-500 italic">Loading cohorts...</p>';
+                const url = endpointTemplate.replace('__COURSE__', courseId);
+                fetch(url, { headers: { 'Accept': 'application/json' } })
+                    .then(r => r.ok ? r.json() : Promise.reject(r))
+                    .then(data => {
+                        if (!Array.isArray(data) || data.length === 0) {
+                            cohortList.innerHTML = '<p class="text-gray-500 italic">No cohorts created for this course yet.</p>';
+                            return;
+                        }
+                        cohortList.innerHTML = '';
+                        data.forEach(group => {
+                            const id = 'cohort_' + group.id;
+                            const wrapper = document.createElement('label');
+                            wrapper.className = 'flex items-center mb-2 last:mb-0';
+                            wrapper.innerHTML = `
+                                <input type="checkbox" name="cohort_ids[]" value="${group.id}" class="mr-3 text-blue-600 focus:ring-blue-500">
+                                <span class="text-sm text-gray-700">${group.name}</span>
+                                <span class="ml-2 text-xs text-gray-500">(${group.students_count ?? group.students?.length ?? 0} students)</span>
+                            `;
+                            cohortList.appendChild(wrapper);
+                        });
+                    })
+                    .catch(() => {
+                        cohortList.innerHTML = '<p class="text-red-500 italic">Failed to load cohorts.</p>';
+                    });
+            }
 
-function addMCQQuestion() {
-    questionCount++;
-    const questionsContainer = document.getElementById('mcqQuestions');
-    
-    const questionHTML = `
-        <div class="border border-gray-200 rounded-lg p-4" id="question-${questionCount}">
-            <div class="flex justify-between items-center mb-4">
-                <h4 class="font-medium text-gray-800">Question ${questionCount}</h4>
-                <button type="button" onclick="removeQuestion(${questionCount})" class="text-red-500 hover:text-red-700">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
-            
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Question Text</label>
-                    <textarea name="questions[${questionCount}][question]" rows="2" placeholder="Enter your question..." 
-                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500" required></textarea>
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Points</label>
-                    <input type="number" name="questions[${questionCount}][points]" value="5" min="1" 
-                           class="w-20 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
-                </div>
-                
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Answer Options</label>
-                    <div class="space-y-2" id="options-${questionCount}">
-                        <div class="flex items-center space-x-2">
-                            <input type="radio" name="questions[${questionCount}][correct]" value="0" required>
-                            <input type="text" name="questions[${questionCount}][options][0]" placeholder="Option A" 
-                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500" required>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <input type="radio" name="questions[${questionCount}][correct]" value="1" required>
-                            <input type="text" name="questions[${questionCount}][options][1]" placeholder="Option B" 
-                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500" required>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <input type="radio" name="questions[${questionCount}][correct]" value="2">
-                            <input type="text" name="questions[${questionCount}][options][2]" placeholder="Option C" 
-                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <input type="radio" name="questions[${questionCount}][correct]" value="3">
-                            <input type="text" name="questions[${questionCount}][options][3]" placeholder="Option D" 
-                                   class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500">
-                        </div>
-                    </div>
-                    <p class="text-sm text-gray-500 mt-1">Select the radio button next to the correct answer</p>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    questionsContainer.insertAdjacentHTML('beforeend', questionHTML);
-}
+            // Toggle cohort selection visibility
+            accessControl?.addEventListener('change', () => {
+                if (accessControl.value === 'cohort_only') {
+                    cohortSelection.classList.remove('hidden');
+                    loadCohorts(courseSelect.value);
+                } else {
+                    cohortSelection.classList.add('hidden');
+                }
+            });
 
-function removeQuestion(questionId) {
-    const questionElement = document.getElementById(`question-${questionId}`);
-    if (questionElement) {
-        questionElement.remove();
-    }
-}
-
-// Google Drive toggle
-document.getElementById('useGoogleDrive').addEventListener('change', function() {
-    const googleDriveSection = document.getElementById('googleDriveSection');
-    if (this.checked) {
-        googleDriveSection.classList.remove('hidden');
-    } else {
-        googleDriveSection.classList.add('hidden');
-    }
-});
-
-// Add first MCQ question when MCQ type is selected
-document.getElementById('examType').addEventListener('change', function() {
-    if (this.value === 'mcq' && document.getElementById('mcqQuestions').children.length === 0) {
-        addMCQQuestion();
-    }
-});
-</script>
+            // Reload cohorts when course changes (if selection visible)
+            courseSelect?.addEventListener('change', () => {
+                if (!cohortSelection.classList.contains('hidden') && accessControl.value === 'cohort_only') {
+                    loadCohorts(courseSelect.value);
+                }
+            });
+        });
+    </script>
+@endsection
 @endsection

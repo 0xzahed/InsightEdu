@@ -1,0 +1,1 @@
+document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll(".progress-bar").forEach(t=>{const e=t.dataset.progress||t.style.width||"0%";t.style.width="0%",setTimeout(()=>t.style.width=e,80)}),setInterval(()=>{},3e4)});

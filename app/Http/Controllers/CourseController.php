@@ -73,14 +73,14 @@ class CourseController extends Controller
         if (Auth::user()->role !== 'instructor') {
             return redirect()->route('student.dashboard');
         }
-
-        $validated = $request->validate([
+        $rules = [
             'title' => 'required|string|max:255',
             'code' => 'required|string|max:10|unique:courses,code',
             'prerequisites' => 'nullable|string|max:500',
             'capacity' => 'required|integer|min:1|max:200',
             'password' => 'required|string|max:255',
-        ]);
+        ];
+        $validated = $request->validate($rules);
 
         $course = new Course();
         $course->title = $validated['title'];
@@ -92,6 +92,19 @@ class CourseController extends Controller
         $course->enrolled_students = 0;
         $course->save();
 
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Course created successfully!',
+                'course' => [
+                    'id' => $course->id,
+                    'title' => $course->title,
+                    'code' => $course->code,
+                    'capacity' => $course->capacity,
+                    'enrolled_students' => $course->enrolled_students,
+                ]
+            ]);
+        }
         return redirect()->route('courses.manage')->with('success', 'Course created successfully!');
     }
 
@@ -401,8 +414,35 @@ class CourseController extends Controller
         $student = User::findOrFail($studentId);
 
         $course->students()->detach($studentId);
-
+        // Decrement cached enrolled_students if maintained
+        if(!is_null($course->enrolled_students) && $course->enrolled_students > 0){
+            $course->decrement('enrolled_students');
+        }
+        if($request->expectsJson()){
+            return response()->json(['success'=>true,'message'=>$student->first_name.' '.$student->last_name.' removed']);
+        }
         return back()->with('success', $student->first_name . ' ' . $student->last_name . ' has been removed from the course.');
+    }
+
+    /**
+     * Return students list for a course (instructor AJAX)
+     */
+    public function studentsList($courseId)
+    {
+        $course = Course::where('instructor_id', Auth::id())->with(['students' => function($q){
+            $q->select('users.id','first_name','last_name','email','user_id');
+        }])->findOrFail($courseId);
+        $students = $course->students->map(function($s){
+            return [
+                'id'=>$s->id,
+                'first_name'=>$s->first_name,
+                'last_name'=>$s->last_name,
+                'email'=>$s->email,
+                'user_id'=>$s->user_id,
+                'pivot_created_at'=>$s->pivot->created_at ?? null
+            ];
+        });
+        return response()->json(['course_id'=>$course->id,'students'=>$students]);
     }
 
     /**

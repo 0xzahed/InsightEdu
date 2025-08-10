@@ -1,0 +1,1 @@
+(function(){const t=document.getElementById("forgotPasswordForm"),d=document.getElementById("submitBtn"),e=document.getElementById("submitText"),n=document.getElementById("submitLoader");t==null||t.addEventListener("submit",()=>{e==null||e.classList.add("hidden"),n==null||n.classList.remove("hidden"),d.disabled=!0})})();

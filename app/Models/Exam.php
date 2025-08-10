@@ -40,11 +40,13 @@ class Exam extends Model
         'file_type',
         'file_name',
         'exam_content',
+        'release_results_at',
     ];
 
     protected $casts = [
         'start_datetime' => 'datetime',
         'end_datetime' => 'datetime',
+        'release_results_at' => 'datetime',
         'allow_late_submission' => 'boolean',
         'require_webcam' => 'boolean',
         'screen_recording' => 'boolean',
@@ -85,6 +87,11 @@ class Exam extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(ExamAttempt::class);
+    }
+
+    public function groups()
+    {
+        return $this->belongsToMany(CourseGroup::class, 'exam_group', 'exam_id', 'course_group_id');
     }
 
     /**
@@ -217,5 +224,88 @@ class Exam extends Model
     public function getTotalMarksAttribute()
     {
         return $this->total_points ?? $this->questions->sum('points') ?? 100;
+    }
+
+    /**
+     * Check if a student can start this exam.
+     */
+    public function canStudentStart($student): bool
+    {
+        // Check basic eligibility
+        if ($this->status !== 'published') {
+            return false;
+        }
+
+        // Check enrollment
+        if (!$student->courses()->where('courses.id', $this->course_id)->exists()) {
+            return false;
+        }
+
+        // Check time window
+        $now = now();
+        if ($this->start_datetime && $now->lt($this->start_datetime)) {
+            return false;
+        }
+        if ($this->end_datetime && $now->gt($this->end_datetime)) {
+            return false;
+        }
+
+        // Check cohort restriction
+        if ($this->access_control === 'cohort_only' && $this->groups()->exists()) {
+            $studentGroupIds = \App\Models\CourseGroup::where('course_id', $this->course_id)
+                ->whereHas('students', function ($q) use ($student) { 
+                    $q->where('users.id', $student->id); 
+                })
+                ->pluck('id');
+            
+            if (!$this->groups()->whereIn('course_group_id', $studentGroupIds)->exists()) {
+                return false;
+            }
+        }
+
+        // Check attempt limit
+        if ($this->max_attempts > 0) {
+            $attemptCount = $this->attempts()->where('student_id', $student->id)->count();
+            if ($attemptCount >= $this->max_attempts) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Auto-grade MCQ answers for an attempt.
+     */
+    public function gradeMcqAnswers(array $submittedAnswers): float
+    {
+        $autoScore = 0;
+        
+        foreach ($this->questions()->where('type', 'multiple_choice')->get() as $question) {
+            $questionKey = 'question_' . $question->id;
+            $selectedAnswer = $submittedAnswers[$questionKey] ?? null;
+            
+            if ($selectedAnswer !== null && $selectedAnswer == $question->correct_answer) {
+                $autoScore += $question->points;
+            }
+        }
+        
+        return $autoScore;
+    }
+
+    /**
+     * Check if results should be visible to students.
+     */
+    public function areResultsVisible(): bool
+    {
+        return !$this->release_results_at || now()->gte($this->release_results_at);
+    }
+
+    /**
+     * Release results immediately.
+     */
+    public function releaseResults(): void
+    {
+        $this->update(['release_results_at' => now()]);
     }
 }

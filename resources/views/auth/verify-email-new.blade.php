@@ -113,16 +113,7 @@
         </div>
     </div>
 
-    <script>
-        // Auto-format OTP input
-        document.getElementById('otp').addEventListener('input', function(e) {
-            let value = e.target.value.replace(/[^0-9]/g, '');
-            if (value.length > 6) {
-                value = value.substring(0, 6);
-            }
-            e.target.value = value;
-        });
-    </script>
+    @vite('resources/js/pages/auth-verify-email.js')
 </body>
 
 </html>

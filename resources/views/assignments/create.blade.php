@@ -70,13 +70,8 @@
                     <!-- Assignment Type -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Type *</label>
-                        <select name="assignment_type" id="assignmentType" required
-                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                            <option value="homework">Homework</option>
-                            <option value="project">Project</option>
-                            <option value="quiz">Quiz</option>
-                            <option value="exam">Exam</option>
-                        </select>
+                        <input type="text" readonly value="Assignment" class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-600">
+                        <input type="hidden" name="assignment_type" value="assignment">
                     </div>
                 </div>
 
@@ -285,115 +280,7 @@
     </form>
 </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const form = document.getElementById('assignmentForm');
-        const statusInput = document.getElementById('assignmentStatus');
-
-        // Save as draft
-        window.saveDraft = function() {
-            statusInput.value = 'draft';
-            submitForm('draft');
-        };
-
-        // Publish assignment
-        window.publishAssignment = function() {
-            if (validateForm()) {
-                statusInput.value = 'published';
-                submitForm('publish');
-            }
-        };
-
-        function validateForm() {
-            const requiredFields = ['course_id', 'title', 'assign_date', 'due_date', 'instructions'];
-
-            for (let field of requiredFields) {
-                const element = document.getElementsByName(field)[0];
-                if (!element || !element.value.trim()) {
-                    showToast(`Please fill in the ${field.replace('_', ' ')} field`, 'error');
-                    element.focus();
-                    return false;
-                }
-            }
-
-            // Validate dates
-            const assignDate = new Date(document.getElementsByName('assign_date')[0].value);
-            const dueDate = new Date(document.getElementsByName('due_date')[0].value);
-
-            if (dueDate <= assignDate) {
-                showToast('Due date must be after assign date', 'error');
-                return false;
-            }
-
-            return true;
-        }
-
-        function submitForm(action) {
-            const formData = new FormData(form);
-            formData.append('action', action);
-
-            // Show loading
-            const submitBtn = event.target;
-            const originalText = submitBtn.innerHTML;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
-            submitBtn.disabled = true;
-
-            fetch(form.action, {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        showToast(data.message, 'success');
-                        if (data.redirect) {
-                            setTimeout(() => {
-                                window.location.href = data.redirect;
-                            }, 1500);
-                        }
-                    } else {
-                        // Handle validation errors
-                        if (data.errors) {
-                            let errorMessages = [];
-                            for (let field in data.errors) {
-                                errorMessages.push(...data.errors[field]);
-                            }
-                            showToast(errorMessages.join(', '), 'error');
-                        } else {
-                            showToast(data.message || 'An error occurred', 'error');
-                        }
-                        submitBtn.innerHTML = originalText;
-                        submitBtn.disabled = false;
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    showToast('An error occurred while saving', 'error');
-                    submitBtn.innerHTML = originalText;
-                    submitBtn.disabled = false;
-                });
-        }
-
-        function showToast(message, type) {
-            const toast = document.createElement('div');
-            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
-            type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-        }`;
-            toast.innerHTML = `
-            <div class="flex items-center">
-                <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2"></i>
-                ${message}
-            </div>
-        `;
-            document.body.appendChild(toast);
-
-            setTimeout(() => {
-                toast.remove();
-            }, 5000);
-        }
-    });
-</script>
+@section('scripts')
+    @vite('resources/js/pages/assignments-create.js')
+@endsection
 @endsection

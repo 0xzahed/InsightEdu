@@ -113,7 +113,7 @@
     }
 </style>
 
-<div class="px-4 py-8 sm:px-6 lg:px-8">
+<div id="gradebookRoot" class="px-4 py-8 sm:px-6 lg:px-8" data-update-url="{{ route('gradebook.update') }}" data-course-endpoint="{{ route('gradebook.course-data') }}">
     <!-- Page Header -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -124,7 +124,7 @@
                         class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 text-sm font-medium">
                         @if(isset($courses) && $courses->count() > 0)
                         @foreach($courses as $course)
-                        <option value="{{ $course->id }}">{{ $course->title }}</option>
+                        <option value="{{ $course->id }}" @if(isset($selectedCourseId) && $selectedCourseId == $course->id) selected @endif>{{ $course->title }}</option>
                         @endforeach
                         @else
                         <option value="web">Web Engineering</option>
@@ -313,7 +313,8 @@
                         @foreach($students as $student)
                         @php
                         // Get selected course ID (using first course for now, can be enhanced with JavaScript)
-                        $selectedCourseId = $courses->first()->id ?? null;
+                        // selected course id now provided by controller
+                        $selectedCourseId = $selectedCourseId ?? ($courses->first()->id ?? null);
 
                         // Get existing grades for this student
                         $studentGrades = $grades->where('student_id', $student->id)
@@ -593,166 +594,9 @@
     </div>
 </div>
 
-<script>
-    // Get CSRF token for Laravel requests
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-
-    // Auto-save grade function
-    function autoSaveGrade(input) {
-        const studentId = input.getAttribute('data-student-id');
-        const assignmentType = input.getAttribute('data-assignment-type');
-        const grade = input.value;
-        const courseId = document.getElementById('courseSelect').value;
-
-        // Show loading indicator
-        input.style.borderColor = '#f59e0b';
-        input.style.backgroundColor = '#fef3c7';
-
-        // Send AJAX request to save grade
-        fetch('{{ route("gradebook.update") }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    student_id: studentId,
-                    assignment_type: assignmentType,
-                    grade: grade,
-                    course_id: courseId
-                })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Success feedback
-                    input.style.borderColor = '#10b981';
-                    input.style.backgroundColor = '#dcfce7';
-
-                    // Reset style after 2 seconds
-                    setTimeout(() => {
-                        input.style.borderColor = '';
-                        input.style.backgroundColor = '';
-                    }, 2000);
-
-                    console.log('Grade saved successfully');
-                } else {
-                    // Error feedback
-                    input.style.borderColor = '#ef4444';
-                    input.style.backgroundColor = '#fecaca';
-
-                    // Reset style after 3 seconds
-                    setTimeout(() => {
-                        input.style.borderColor = '';
-                        input.style.backgroundColor = '';
-                    }, 3000);
-
-                    console.error('Failed to save grade:', data.message);
-                }
-            })
-            .catch(error => {
-                // Network error feedback
-                input.style.borderColor = '#ef4444';
-                input.style.backgroundColor = '#fecaca';
-
-                // Reset style after 3 seconds
-                setTimeout(() => {
-                    input.style.borderColor = '';
-                    input.style.backgroundColor = '';
-                }, 3000);
-
-                console.error('Network error:', error);
-            });
-    }
-
-    // Basic functionality for the gradebook
-    function changeCourse() {
-        const select = document.getElementById('courseSelect');
-        const session = document.getElementById('courseSession');
-
-        // Update session text based on selected course
-        switch (select.value) {
-            case 'web':
-                session.textContent = '- Fall 2024';
-                break;
-            case 'iot':
-                session.textContent = '- Spring 2025';
-                break;
-            case 'software':
-                session.textContent = '- Summer 2025';
-                break;
-            default:
-                session.textContent = '- Fall 2024';
-        }
-    }
-
-    function filterStudents() {
-        const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
-        const rows = document.querySelectorAll('.student-row');
-
-        rows.forEach(row => {
-            const studentName = row.querySelector('.font-medium').textContent.toLowerCase();
-            const studentEmail = row.querySelector('.text-gray-500').textContent.toLowerCase();
-
-            if (studentName.includes(searchTerm) || studentEmail.includes(searchTerm)) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        });
-    }
-
-    function filterByGrade() {
-        // Grade filtering logic can be implemented here
-        console.log('Grade filter functionality');
-    }
-
-    function toggleView(view) {
-        const tableView = document.getElementById('tableView');
-        const analyticsView = document.getElementById('analyticsView');
-        const tableBtn = document.getElementById('tableViewBtn');
-        const analyticsBtn = document.getElementById('analyticsViewBtn');
-
-        if (view === 'table') {
-            tableView.classList.remove('hidden');
-            analyticsView.classList.add('hidden');
-            tableBtn.className = 'bg-gradient-to-r from-purple-600 to-purple-700 text-white px-3 py-2 rounded-lg text-sm font-medium w-full sm:w-auto';
-            analyticsBtn.className = 'bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors w-full sm:w-auto';
-        } else {
-            tableView.classList.add('hidden');
-            analyticsView.classList.remove('hidden');
-            tableBtn.className = 'bg-gray-200 text-gray-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors w-full sm:w-auto';
-            analyticsBtn.className = 'bg-gradient-to-r from-purple-600 to-purple-700 text-white px-3 py-2 rounded-lg text-sm font-medium w-full sm:w-auto';
-        }
-    }
-
-    function toggleSelectAll() {
-        const selectAllCheckbox = document.getElementById('selectAll');
-        const studentCheckboxes = document.querySelectorAll('.student-checkbox');
-
-        studentCheckboxes.forEach(checkbox => {
-            checkbox.checked = selectAllCheckbox.checked;
-        });
-    }
-
-    function toggleBulkActions() {
-        console.log('Bulk actions functionality');
-    }
-
-    function exportGrades() {
-        console.log('Export grades functionality');
-    }
-
-    function sortBy(column) {
-        console.log('Sort by', column);
-    }
-
-    // Initialize the page
-    document.addEventListener('DOMContentLoaded', function() {
-        // Set initial course session
-        changeCourse();
-    });
-</script>
+@section('scripts')
+    <script type="application/json" id="assignment-types-json">@json($assignmentTypes ?? [])</script>
+    @vite('resources/js/pages/gradebook-index.js')
+@endsection
 
 @endsection

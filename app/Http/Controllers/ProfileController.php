@@ -15,6 +15,9 @@ use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
+    public function __construct(private GoogleDriveService $driveService)
+    {
+    }
     /**
      * Show the profile settings page
      */
@@ -35,7 +38,8 @@ class ProfileController extends Controller
      */
     public function update(Request $request)
     {
-        $user = Auth::user();
+    /** @var User $user */
+    $user = Auth::user();
 
         // Debug log
         Log::info('Profile update request', [
@@ -93,7 +97,7 @@ class ProfileController extends Controller
             $user->date_of_birth = $request->date_of_birth;
             $user->gender = $request->gender;
 
-            // Handle profile photo upload
+            // Handle profile photo upload => attempt Google Drive first, fallback local
             if ($request->hasFile('profile_photo')) {
                 Log::info('Profile photo upload attempt', [
                     'user_id' => $user->id,
@@ -110,37 +114,74 @@ class ProfileController extends Controller
                     return redirect()->back()->with('error', 'Invalid file uploaded.');
                 }
 
-                // Store the old photo path for deletion later
-                $oldPhotoPath = $user->profile_photo;
+                $oldLocalPath = $user->profile_photo;
+                $oldDriveId = $user->profile_photo_drive_id;
 
-                // Store new photo
-                $photoPath = $file->store('profile-photos', 'public');
-                if (!$photoPath) {
-                    Log::error('Failed to store profile photo', ['user_id' => $user->id]);
-                    DB::rollBack();
-                    return redirect()->back()->with('error', 'Failed to upload profile photo.');
+                $driveFolderId = config('services.google.profile_photos_folder_id');
+
+                $uploadedToDrive = null;
+                $driveAttempted = false;
+                if ($driveFolderId && $this->driveService->isConfigured()) {
+                    $driveAttempted = true;
+                    $uploadedToDrive = $this->driveService->uploadFile(
+                        $file,
+                        'profile_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension(),
+                        $driveFolderId
+                    );
+                    Log::info('Drive upload result', [
+                        'user_id' => $user->id,
+                        'attempted' => true,
+                        'res' => $uploadedToDrive
+                    ]);
+                } else {
+                    Log::notice('Drive upload skipped (missing folder id or not configured)', [
+                        'user_id' => $user->id,
+                        'folder_id_present' => (bool) $driveFolderId,
+                        'configured' => method_exists($this->driveService, 'isConfigured') ? $this->driveService->isConfigured() : null
+                    ]);
                 }
 
-                // Update user with new photo path
-                $user->profile_photo = $photoPath;
+                if ($uploadedToDrive && ($uploadedToDrive['success'] ?? false)) {
+                    // Make file public
+                    $makePublic = $this->driveService->makeFilePublic($uploadedToDrive['file_id']);
+                    if (!($makePublic['success'] ?? false)) {
+                        Log::warning('Failed to make profile photo public', ['user_id' => $user->id, 'file_id' => $uploadedToDrive['file_id'], 'error' => $makePublic['error'] ?? null]);
+                    }
 
-                Log::info('Profile photo uploaded successfully', [
-                    'user_id' => $user->id,
-                    'new_path' => $photoPath,
-                    'old_path' => $oldPhotoPath
-                ]);
+                    $user->profile_photo_drive_id = $uploadedToDrive['file_id'];
+                    $user->profile_photo_url = $uploadedToDrive['web_view_link'] ?? $uploadedToDrive['web_content_link'] ?? null;
+                    $user->profile_photo = null; // clear local path if previously used
 
-                // Delete old photo only after successfully uploading new one
-                if ($oldPhotoPath && $oldPhotoPath !== $photoPath && Storage::disk('public')->exists($oldPhotoPath)) {
-                    try {
-                        Storage::disk('public')->delete($oldPhotoPath);
-                        Log::info('Old profile photo deleted', ['path' => $oldPhotoPath]);
-                    } catch (\Exception $e) {
-                        Log::warning('Failed to delete old profile photo', [
-                            'path' => $oldPhotoPath,
-                            'error' => $e->getMessage()
+                    Log::info('Profile photo uploaded to Google Drive', [
+                        'user_id' => $user->id,
+                        'drive_file_id' => $uploadedToDrive['file_id'],
+                        'drive_url' => $user->profile_photo_url
+                    ]);
+
+                    // Optionally delete old local file
+                    if ($oldLocalPath && Storage::disk('public')->exists($oldLocalPath)) {
+                        try { Storage::disk('public')->delete($oldLocalPath); } catch(\Exception $e) {}
+                    }
+                    // (We intentionally do not delete old drive file now to keep history – could add later)
+                } else {
+                    if ($driveAttempted) {
+                        Log::warning('Drive upload failed, using local fallback', [
+                            'user_id' => $user->id,
+                            'error' => $uploadedToDrive['error'] ?? null
                         ]);
-                        // Don't fail the entire operation if old photo deletion fails
+                    }
+                    // Fallback to local storage if Drive failed or skipped
+                    $photoPath = $file->store('profile-photos', 'public');
+                    if (!$photoPath) {
+                        Log::error('Failed to store profile photo (drive + local failed)', ['user_id' => $user->id]);
+                        DB::rollBack();
+                        return redirect()->back()->with('error', 'Failed to upload profile photo.');
+                    }
+                    $user->profile_photo = $photoPath;
+                    $user->profile_photo_drive_id = null;
+                    $user->profile_photo_url = null;
+                    if ($oldLocalPath && $oldLocalPath !== $photoPath && Storage::disk('public')->exists($oldLocalPath)) {
+                        try { Storage::disk('public')->delete($oldLocalPath); } catch(\Exception $e) {}
                     }
                 }
             }
@@ -185,7 +226,8 @@ class ProfileController extends Controller
      */
     public function updatePassword(Request $request)
     {
-        $user = Auth::user();
+    /** @var User $user */
+    $user = Auth::user();
 
         $validator = Validator::make($request->all(), [
             'current_password' => 'required',
@@ -220,7 +262,8 @@ class ProfileController extends Controller
      */
     public function updatePreferences(Request $request)
     {
-        $user = Auth::user();
+    /** @var User $user */
+    $user = Auth::user();
 
         try {
             $preferences = [
@@ -247,7 +290,8 @@ class ProfileController extends Controller
      */
     public function updateCourseSettings(Request $request)
     {
-        $user = Auth::user();
+    /** @var User $user */
+    $user = Auth::user();
 
         // Only allow instructors to update course settings
         if ($user->role !== 'instructor') {
@@ -296,7 +340,8 @@ class ProfileController extends Controller
      */
     public function updateStudentId(Request $request)
     {
-        $user = Auth::user();
+    /** @var User $user */
+    $user = Auth::user();
 
         // Only students can update student ID
         if ($user->role !== 'student') {

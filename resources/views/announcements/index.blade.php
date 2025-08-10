@@ -145,22 +145,7 @@
 </div>
 </div>
 
-<script>
-    function toggleContent(announcementId) {
-        const fullContent = document.getElementById(`full-content-${announcementId}`);
-        const parent = fullContent.parentElement;
-        const firstP = parent.querySelector('p:first-child');
-        const readMore = parent.querySelector('button:not(#full-content-' + announcementId + ' button)');
-
-        if (fullContent.classList.contains('hidden')) {
-            fullContent.classList.remove('hidden');
-            firstP.style.display = 'none';
-            readMore.style.display = 'none';
-        } else {
-            fullContent.classList.add('hidden');
-            firstP.style.display = 'block';
-            readMore.style.display = 'inline';
-        }
-    }
-</script>
+@section('scripts')
+    @vite('resources/js/pages/announcements-index.js')
+@endsection
 @endsection

@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-Cq0T7-24.css",
+    "file": "assets/app-BhPLN2q4.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -8,6 +8,216 @@
     "file": "assets/app-DNxiirP_.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/dashboard.js": {
+    "file": "assets/dashboard-CR_lLPQK.js",
+    "name": "dashboard",
+    "src": "resources/js/dashboard.js",
+    "isEntry": true
+  },
+  "resources/js/layouts/app-layout.js": {
+    "file": "assets/app-layout-BSp3IQH1.js",
+    "name": "app-layout",
+    "src": "resources/js/layouts/app-layout.js",
+    "isEntry": true
+  },
+  "resources/js/layouts/sidebar-layout.js": {
+    "file": "assets/sidebar-layout-DqXWDFTE.js",
+    "name": "sidebar-layout",
+    "src": "resources/js/layouts/sidebar-layout.js",
+    "isEntry": true
+  },
+  "resources/js/pages/announcements-create.js": {
+    "file": "assets/announcements-create-hlxDmbbr.js",
+    "name": "announcements-create",
+    "src": "resources/js/pages/announcements-create.js",
+    "isEntry": true
+  },
+  "resources/js/pages/announcements-index.js": {
+    "file": "assets/announcements-index-MNKhYh3t.js",
+    "name": "announcements-index",
+    "src": "resources/js/pages/announcements-index.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignment-show.js": {
+    "file": "assets/assignment-show--5VSkNpS.js",
+    "name": "assignment-show",
+    "src": "resources/js/pages/assignment-show.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignments-create-simple.js": {
+    "file": "assets/assignments-create-simple-BuU-tC1V.js",
+    "name": "assignments-create-simple",
+    "src": "resources/js/pages/assignments-create-simple.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignments-create.js": {
+    "file": "assets/assignments-create-CV11r90W.js",
+    "name": "assignments-create",
+    "src": "resources/js/pages/assignments-create.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignments-edit.js": {
+    "file": "assets/assignments-edit-B2FgKj_c.js",
+    "name": "assignments-edit",
+    "src": "resources/js/pages/assignments-edit.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignments-index.js": {
+    "file": "assets/assignments-index-DR14-7yN.js",
+    "name": "assignments-index",
+    "src": "resources/js/pages/assignments-index.js",
+    "isEntry": true
+  },
+  "resources/js/pages/assignments-submit.js": {
+    "file": "assets/assignments-submit-BC69M-rk.js",
+    "name": "assignments-submit",
+    "src": "resources/js/pages/assignments-submit.js",
+    "isEntry": true
+  },
+  "resources/js/pages/auth-forgot-password.js": {
+    "file": "assets/auth-forgot-password-BjEeiqXV.js",
+    "name": "auth-forgot-password",
+    "src": "resources/js/pages/auth-forgot-password.js",
+    "isEntry": true
+  },
+  "resources/js/pages/auth-login.js": {
+    "file": "assets/auth-login-Dld05Mvg.js",
+    "name": "auth-login",
+    "src": "resources/js/pages/auth-login.js",
+    "isEntry": true
+  },
+  "resources/js/pages/auth-registration.js": {
+    "file": "assets/auth-registration-s3_aUzgN.js",
+    "name": "auth-registration",
+    "src": "resources/js/pages/auth-registration.js",
+    "isEntry": true
+  },
+  "resources/js/pages/auth-reset-password.js": {
+    "file": "assets/auth-reset-password-DudhFoAY.js",
+    "name": "auth-reset-password",
+    "src": "resources/js/pages/auth-reset-password.js",
+    "isEntry": true
+  },
+  "resources/js/pages/auth-verify-email.js": {
+    "file": "assets/auth-verify-email-DndCrAAV.js",
+    "name": "auth-verify-email",
+    "src": "resources/js/pages/auth-verify-email.js",
+    "isEntry": true
+  },
+  "resources/js/pages/courses-details.js": {
+    "file": "assets/courses-details-3nYDdHhU.js",
+    "name": "courses-details",
+    "src": "resources/js/pages/courses-details.js",
+    "isEntry": true
+  },
+  "resources/js/pages/courses-enrollment.js": {
+    "file": "assets/courses-enrollment-D_XMDj2u.js",
+    "name": "courses-enrollment",
+    "src": "resources/js/pages/courses-enrollment.js",
+    "isEntry": true
+  },
+  "resources/js/pages/courses-manage.js": {
+    "file": "assets/courses-manage-BkeUJkPm.js",
+    "name": "courses-manage",
+    "src": "resources/js/pages/courses-manage.js",
+    "isEntry": true
+  },
+  "resources/js/pages/courses-view.js": {
+    "file": "assets/courses-view-Dyxjf1eL.js",
+    "name": "courses-view",
+    "src": "resources/js/pages/courses-view.js",
+    "isEntry": true
+  },
+  "resources/js/pages/dashboard-instructor.js": {
+    "file": "assets/dashboard-instructor-D2kOjzeg.js",
+    "name": "dashboard-instructor",
+    "src": "resources/js/pages/dashboard-instructor.js",
+    "isEntry": true
+  },
+  "resources/js/pages/dashboard-student.js": {
+    "file": "assets/dashboard-student-C3jRJO80.js",
+    "name": "dashboard-student",
+    "src": "resources/js/pages/dashboard-student.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-attempt-show.js": {
+    "file": "assets/exams-attempt-show-t9GkhTQC.js",
+    "name": "exams-attempt-show",
+    "src": "resources/js/pages/exams-attempt-show.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-attempts.js": {
+    "file": "assets/exams-attempts-CaEruomo.js",
+    "name": "exams-attempts",
+    "src": "resources/js/pages/exams-attempts.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-create-enhanced.js": {
+    "file": "assets/exams-create-enhanced-CcgegbYQ.js",
+    "name": "exams-create-enhanced",
+    "src": "resources/js/pages/exams-create-enhanced.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-create-simple.js": {
+    "file": "assets/exams-create-simple-C-a7zsrG.js",
+    "name": "exams-create-simple",
+    "src": "resources/js/pages/exams-create-simple.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-create.js": {
+    "file": "assets/exams-create-BQu5-9Y8.js",
+    "name": "exams-create",
+    "src": "resources/js/pages/exams-create.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-edit.js": {
+    "file": "assets/exams-edit-DXG0cYmh.js",
+    "name": "exams-edit",
+    "src": "resources/js/pages/exams-edit.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-index.js": {
+    "file": "assets/exams-index-BpqbAFcx.js",
+    "name": "exams-index",
+    "src": "resources/js/pages/exams-index.js",
+    "isEntry": true
+  },
+  "resources/js/pages/exams-take.js": {
+    "file": "assets/exams-take-BX8eT6e7.js",
+    "name": "exams-take",
+    "src": "resources/js/pages/exams-take.js",
+    "isEntry": true
+  },
+  "resources/js/pages/gradebook-index.js": {
+    "file": "assets/gradebook-index-CDFB7EMD.js",
+    "name": "gradebook-index",
+    "src": "resources/js/pages/gradebook-index.js",
+    "isEntry": true
+  },
+  "resources/js/pages/gradebook-student.js": {
+    "file": "assets/gradebook-student-DkTiJi22.js",
+    "name": "gradebook-student",
+    "src": "resources/js/pages/gradebook-student.js",
+    "isEntry": true
+  },
+  "resources/js/pages/profile-instructor-settings.js": {
+    "file": "assets/profile-instructor-settings-_NakXIjm.js",
+    "name": "profile-instructor-settings",
+    "src": "resources/js/pages/profile-instructor-settings.js",
+    "isEntry": true
+  },
+  "resources/js/pages/profile-student-settings.js": {
+    "file": "assets/profile-student-settings-Bmd5w-AV.js",
+    "name": "profile-student-settings",
+    "src": "resources/js/pages/profile-student-settings.js",
+    "isEntry": true
+  },
+  "resources/js/pages/students-index.js": {
+    "file": "assets/students-index-B2zYXeBR.js",
+    "name": "students-index",
+    "src": "resources/js/pages/students-index.js",
     "isEntry": true
   }
 }

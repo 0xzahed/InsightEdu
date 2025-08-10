@@ -13,18 +13,7 @@
     <title>@yield('title', 'InsightEdu')</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 
-    <!-- Prevent Back Button to Login Page -->
-    @auth
-    <script type="text/javascript">
-        function preventBack() {
-            window.history.forward();
-        }
-        setTimeout("preventBack()", 0);
-        window.onunload = function() {
-            null
-        };
-    </script>
-    @endauth
+    <!-- Back button prevention moved to external JS -->
 
     <!-- Tailwind CSS with Enhanced Configuration -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -169,7 +158,7 @@
     </style>
 </head>
 
-<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
+<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen" @auth data-auth-role="{{ Auth::user()->role }}" data-student-dashboard="{{ route('student.dashboard') }}" data-instructor-dashboard="{{ route('instructor.dashboard') }}" @endauth>
     <!-- Enhanced Navigation -->
     <nav class="nav-blur shadow-lg border-b border-gray-200 mb-6 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -236,79 +225,15 @@
         @yield('content')
     </main>
 
-    <!-- Mobile menu toggle script -->
-    <script>
-        document.getElementById('mobile-menu-btn').addEventListener('click', function() {
-            const mobileMenu = document.getElementById('mobile-menu');
-            mobileMenu.classList.toggle('hidden');
-        });
-    </script>
-
     @auth
-    <script>
-        // Back Button Prevention for Logged in Users - ব্যাক বাটন disable করার জন্য
-        (function() {
-            const currentUserRole = '{{ Auth::user()->role }}';
-            const studentDashboardUrl = '{{ route("student.dashboard") }}';
-            const instructorDashboardUrl = '{{ route("instructor.dashboard") }}';
-
-            // Dashboard এ redirect করার function
-            function redirectToUserDashboard() {
-                if (currentUserRole === 'student') {
-                    window.location.href = studentDashboardUrl;
-                } else if (currentUserRole === 'instructor') {
-                    window.location.href = instructorDashboardUrl;
-                }
-            }
-
-            // Dashboard এ force redirect করার function (history replace)
-            function forceRedirectToDashboard() {
-                if (currentUserRole === 'student') {
-                    window.location.replace(studentDashboardUrl);
-                } else if (currentUserRole === 'instructor') {
-                    window.location.replace(instructorDashboardUrl);
-                }
-            }
-
-            // Browser history manipulation করে back button prevent করা
-            if (window.history && window.history.pushState) {
-                // একটা fake history entry add করি
-                window.history.pushState('backButtonBlocked', null, '');
-
-                // যখন user back button press করবে এই event fire হবে
-                window.addEventListener('popstate', function(event) {
-                    if (event.state === 'backButtonBlocked') {
-                        // User back যেতে চেষ্টা করেছে, আবার forward push করি
-                        window.history.pushState('backButtonBlocked', null, '');
-                        redirectToUserDashboard();
-                    }
-                });
-            }
-
-            // Additional security - page unload এর সময় back prevent করা
-            window.addEventListener('beforeunload', function(e) {
-                // এটা কিছু back navigation attempt prevent করবে
-                return;
-            });
-
-            // Page load হওয়ার সময় back button functionality disable করা
-            window.onload = function() {
-                if (typeof history.pushState === "function") {
-                    // একটা dummy history entry create করি
-                    history.pushState("sessionProtected", null, null);
-
-                    // Back button press detection এবং prevention
-                    window.onpopstate = function() {
-                        // আবার একটা dummy entry push করি
-                        history.pushState('sessionSecured', null, null);
-                        // Force redirect to appropriate dashboard
-                        forceRedirectToDashboard();
-                    };
-                }
-            };
-        })();
-    </script>
+        <script type="application/json" id="app-auth-context">{!! json_encode([
+            'role' => Auth::user()->role,
+            'studentDashboard' => route('student.dashboard'),
+            'instructorDashboard' => route('instructor.dashboard')
+        ]) !!}</script>
     @endauth
+
+    @vite('resources/js/layouts/app-layout.js')
 
     @yield('scripts')
 </body>

@@ -1,0 +1,1 @@
+document.addEventListener("DOMContentLoaded",()=>{const e=document.querySelector('select[name="access_control"]'),d=document.getElementById("passwordField");if(!e||!d)return;function s(){e.value==="password_required"?d.classList.remove("hidden"):d.classList.add("hidden")}e.addEventListener("change",s),s()});

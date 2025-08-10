@@ -56,6 +56,14 @@ class GoogleDriveService
     }
 
     /**
+     * Public helper to let controllers check if Drive is configured
+     */
+    public function isConfigured(): bool
+    {
+        return $this->isGoogleCredentialsConfigured();
+    }
+
+    /**
      * Create a folder in Google Drive
      */
     public function createFolder(string $folderName, string $parentFolderId = null): array
@@ -98,6 +106,12 @@ class GoogleDriveService
     public function uploadFile(UploadedFile $file, string $fileName = null, string $folderId = null): array
     {
         try {
+            if (!$this->isGoogleCredentialsConfigured()) {
+                return [
+                    'success' => false,
+                    'error' => 'Google Drive credentials not configured (client id/secret/refresh token missing).'
+                ];
+            }
             $fileName = $fileName ?: time() . '_' . $file->getClientOriginalName();
 
             $parents = [];
@@ -123,6 +137,8 @@ class GoogleDriveService
 
             return [
                 'success' => true,
+                // Provide both keys for compatibility with existing controllers
+                'id' => $uploadedFile->id,
                 'file_id' => $uploadedFile->id,
                 'name' => $uploadedFile->name,
                 'size' => $uploadedFile->size,
@@ -361,44 +377,97 @@ class GoogleDriveService
     public function uploadInstructorAssignmentFile(UploadedFile $file, string $assignmentTitle, string $courseCode): array
     {
         try {
-            // Get or create course folder
-            $courseFolderResult = $this->getOrCreateCourseFolder($courseCode, 'Course Materials');
-            if (!$courseFolderResult['success']) {
-                return $courseFolderResult;
-            }
+            // If a fixed assignments root folder is configured, prefer that
+            $assignmentsRootId = config('services.google.assignments_folder_id');
 
-            // Create assignments folder inside course folder
-            $assignmentsFolderName = 'Assignments';
-            $assignmentsFolderResult = $this->folderExists($assignmentsFolderName, $courseFolderResult['folder_id']);
+            if ($assignmentsRootId) {
+                // Create or get course folder under the fixed assignments root
+                $courseFolderName = $courseCode . ' - Course Materials';
+                $courseFolderCheck = $this->folderExists($courseFolderName, $assignmentsRootId);
 
-            if (!$assignmentsFolderResult['exists']) {
-                $assignmentsFolderResult = $this->createFolder($assignmentsFolderName, $courseFolderResult['folder_id']);
-                if (!$assignmentsFolderResult['success']) {
-                    return $assignmentsFolderResult;
+                if (!($courseFolderCheck['success'] ?? false)) {
+                    return $courseFolderCheck;
                 }
-            }
 
-            // Create specific assignment folder
-            $assignmentFolderName = $assignmentTitle . ' - Instructor Files';
-            $assignmentFolderResult = $this->folderExists($assignmentFolderName, $assignmentsFolderResult['folder_id']);
-
-            if (!$assignmentFolderResult['exists']) {
-                $assignmentFolderResult = $this->createFolder($assignmentFolderName, $assignmentsFolderResult['folder_id']);
-                if (!$assignmentFolderResult['success']) {
-                    return $assignmentFolderResult;
+                if (!($courseFolderCheck['exists'] ?? false)) {
+                    $courseFolderCheck = $this->createFolder($courseFolderName, $assignmentsRootId);
+                    if (!($courseFolderCheck['success'] ?? false)) {
+                        return $courseFolderCheck;
+                    }
                 }
-            }
 
-            // Upload the file
-            $fileName = $file->getClientOriginalName();
-            $uploadResult = $this->uploadFile($file, $fileName, $assignmentFolderResult['folder_id']);
+                $courseFolderId = $courseFolderCheck['folder_id'];
+
+                // Ensure Assignments folder under course
+                $assignmentsFolderName = 'Assignments';
+                $assignmentsFolderCheck = $this->folderExists($assignmentsFolderName, $courseFolderId);
+
+                if (!($assignmentsFolderCheck['exists'] ?? false)) {
+                    $assignmentsFolderCheck = $this->createFolder($assignmentsFolderName, $courseFolderId);
+                    if (!($assignmentsFolderCheck['success'] ?? false)) {
+                        return $assignmentsFolderCheck;
+                    }
+                }
+
+                $assignmentsFolderId = $assignmentsFolderCheck['folder_id'];
+
+                // Create/ensure specific assignment folder
+                $assignmentFolderName = $assignmentTitle . ' - Instructor Files';
+                $assignmentFolderCheck = $this->folderExists($assignmentFolderName, $assignmentsFolderId);
+
+                if (!($assignmentFolderCheck['exists'] ?? false)) {
+                    $assignmentFolderCheck = $this->createFolder($assignmentFolderName, $assignmentsFolderId);
+                    if (!($assignmentFolderCheck['success'] ?? false)) {
+                        return $assignmentFolderCheck;
+                    }
+                }
+
+                $targetFolderId = $assignmentFolderCheck['folder_id'];
+
+                // Upload the file into the target assignment folder
+                $fileName = $file->getClientOriginalName();
+                $uploadResult = $this->uploadFile($file, $fileName, $targetFolderId);
+            } else {
+                // Fallback to existing behavior using default root folder
+                // Get or create course folder
+                $courseFolderResult = $this->getOrCreateCourseFolder($courseCode, 'Course Materials');
+                if (!$courseFolderResult['success']) {
+                    return $courseFolderResult;
+                }
+
+                // Create assignments folder inside course folder
+                $assignmentsFolderName = 'Assignments';
+                $assignmentsFolderResult = $this->folderExists($assignmentsFolderName, $courseFolderResult['folder_id']);
+
+                if (!$assignmentsFolderResult['exists']) {
+                    $assignmentsFolderResult = $this->createFolder($assignmentsFolderName, $courseFolderResult['folder_id']);
+                    if (!$assignmentsFolderResult['success']) {
+                        return $assignmentsFolderResult;
+                    }
+                }
+
+                // Create specific assignment folder
+                $assignmentFolderName = $assignmentTitle . ' - Instructor Files';
+                $assignmentFolderResult = $this->folderExists($assignmentFolderName, $assignmentsFolderResult['folder_id']);
+
+                if (!$assignmentFolderResult['exists']) {
+                    $assignmentFolderResult = $this->createFolder($assignmentFolderName, $assignmentsFolderResult['folder_id']);
+                    if (!$assignmentFolderResult['success']) {
+                        return $assignmentFolderResult;
+                    }
+                }
+
+                // Upload the file
+                $fileName = $file->getClientOriginalName();
+                $uploadResult = $this->uploadFile($file, $fileName, $assignmentFolderResult['folder_id']);
+            }
 
             if ($uploadResult['success']) {
                 return [
                     'success' => true,
                     'file_id' => $uploadResult['file_id'],
                     'file_name' => $fileName,
-                    'folder_id' => $assignmentFolderResult['folder_id'],
+                    'folder_id' => $targetFolderId ?? ($assignmentFolderResult['folder_id'] ?? null),
                     'download_url' => $uploadResult['download_url'] ?? null
                 ];
             }
@@ -432,6 +501,80 @@ class GoogleDriveService
             return [
                 'success' => false,
                 'error' => 'Failed to get download URL: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Upload student submission files to a fixed Google Drive folder hierarchy
+     * Structure: [SubmissionsRoot]/[COURSE_CODE]/[ASSIGNMENT_TITLE]/[STUDENT_ID or NAME]/files
+     */
+    public function uploadStudentSubmissionFile(UploadedFile $file, string $assignmentTitle, string $courseCode, string $studentLabel): array
+    {
+        try {
+            // Prefer dedicated submissions root; fallback to general folder_id if present
+            $submissionsRootId = config('services.google.submissions_folder_id') ?: config('services.google.folder_id');
+
+            if (!$submissionsRootId) {
+                return [
+                    'success' => false,
+                    'error' => 'Submissions root folder ID is not configured. Set GOOGLE_ASSIGNMENT_SUBMISSIONS_FOLDER_ID or GOOGLE_DRIVE_FOLDER_ID in .env.'
+                ];
+            }
+
+            // Create/Get course folder
+            $courseFolderCheck = $this->folderExists($courseCode, $submissionsRootId);
+            if (!($courseFolderCheck['success'] ?? false)) {
+                return $courseFolderCheck;
+            }
+            if (!($courseFolderCheck['exists'] ?? false)) {
+                $courseFolderCheck = $this->createFolder($courseCode, $submissionsRootId);
+                if (!($courseFolderCheck['success'] ?? false)) {
+                    return $courseFolderCheck;
+                }
+            }
+            $courseFolderId = $courseFolderCheck['folder_id'];
+
+            // Create/Get assignment folder
+            $assignmentFolderCheck = $this->folderExists($assignmentTitle, $courseFolderId);
+            if (!($assignmentFolderCheck['exists'] ?? false)) {
+                $assignmentFolderCheck = $this->createFolder($assignmentTitle, $courseFolderId);
+                if (!($assignmentFolderCheck['success'] ?? false)) {
+                    return $assignmentFolderCheck;
+                }
+            }
+            $assignmentFolderId = $assignmentFolderCheck['folder_id'];
+
+            // Create/Get student folder
+            $studentFolderCheck = $this->folderExists($studentLabel, $assignmentFolderId);
+            if (!($studentFolderCheck['exists'] ?? false)) {
+                $studentFolderCheck = $this->createFolder($studentLabel, $assignmentFolderId);
+                if (!($studentFolderCheck['success'] ?? false)) {
+                    return $studentFolderCheck;
+                }
+            }
+            $studentFolderId = $studentFolderCheck['folder_id'];
+
+            // Upload the file
+            $fileName = $file->getClientOriginalName();
+            $uploadResult = $this->uploadFile($file, $fileName, $studentFolderId);
+
+            if ($uploadResult['success']) {
+                return [
+                    'success' => true,
+                    'file_id' => $uploadResult['file_id'],
+                    'file_name' => $fileName,
+                    'folder_id' => $studentFolderId,
+                    'web_view_link' => $uploadResult['web_view_link'] ?? null,
+                    'web_content_link' => $uploadResult['web_content_link'] ?? null
+                ];
+            }
+
+            return $uploadResult;
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'error' => 'Failed to upload student submission: ' . $e->getMessage()
             ];
         }
     }

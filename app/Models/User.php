@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -38,6 +39,8 @@ class User extends Authenticatable
         'department',
         'bio',
         'profile_photo',
+    'profile_photo_drive_id',
+    'profile_photo_url',
         'preferences',
         'course_settings',
         'date_of_birth',
@@ -93,6 +96,26 @@ class User extends Authenticatable
     public function getNameAttribute(): string
     {
         return $this->first_name . ' ' . $this->last_name;
+    }
+
+    /**
+     * Unified accessor for displaying the user's profile photo.
+     * Priority: explicit URL stored (profile_photo_url) > local stored file (profile_photo) > null.
+     */
+    public function getProfilePhotoDisplayUrlAttribute(): ?string
+    {
+        if ($this->profile_photo_url) {
+            return $this->profile_photo_url;
+        }
+        if ($this->profile_photo) {
+            try {
+                // Build public URL for stored profile photo (avoid dynamic method for static analysis)
+                return asset('storage/' . ltrim($this->profile_photo, '/'));
+            } catch (\Exception $e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     public function courses()

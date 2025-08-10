@@ -193,16 +193,5 @@
 <!-- Toast Notification Container -->
 <div id="toastContainer" class="toast-container"></div>
 
-<script>
-function scrollToSection(elementId) {
-    const element = document.getElementById(elementId);
-    if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        element.classList.add('ring-2', 'ring-indigo-500', 'ring-opacity-50');
-        setTimeout(() => {
-            element.classList.remove('ring-2', 'ring-indigo-500', 'ring-opacity-50');
-        }, 2000);
-    }
-}
-</script>
+@vite('resources/js/pages/courses-details.js')
 @endsection

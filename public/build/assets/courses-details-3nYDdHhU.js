@@ -1,0 +1,1 @@
+(function(){document.querySelector("[data-course-details-root]")||document.body,window.scrollToSection=function(i){const o=document.getElementById(i);o&&(o.scrollIntoView({behavior:"smooth",block:"center"}),o.classList.add("ring-2","ring-indigo-500","ring-opacity-50"),setTimeout(()=>o.classList.remove("ring-2","ring-indigo-500","ring-opacity-50"),2e3))}})();
