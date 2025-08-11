@@ -31,15 +31,37 @@
 
         .role-card {
             transition: all 0.3s ease;
+            position: relative;
         }
 
         .role-card:hover {
             transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
         }
 
         .role-card.selected {
             background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
             color: white;
+            border-color: #4f46e5;
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(79, 70, 229, 0.3);
+        }
+
+        .role-card.selected::before {
+            content: '✓';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #10b981;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
         }
     </style>
 </head>

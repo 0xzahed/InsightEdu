@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DMC-VqNv.css",
+    "file": "assets/app-DeTbzPya.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -89,7 +89,7 @@
     "isEntry": true
   },
   "resources/js/pages/auth-registration.js": {
-    "file": "assets/auth-registration-s3_aUzgN.js",
+    "file": "assets/auth-registration-BCCBQCz1.js",
     "name": "auth-registration",
     "src": "resources/js/pages/auth-registration.js",
     "isEntry": true
