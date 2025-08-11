@@ -159,7 +159,6 @@
                         <option value="both" selected>Files + Text</option>
                         <option value="file">Files Only</option>
                         <option value="text">Text Only</option>
-                        <option value="url">URL Only</option>
                     </select>
                 </div>
 
@@ -220,7 +219,8 @@
                 <!-- Late Submission -->
                 <div>
                     <label class="flex items-center">
-                        <input type="checkbox" name="allow_late_submission" class="rounded mr-3">
+                        <input type="hidden" name="allow_late_submission" value="0">
+                        <input type="checkbox" name="allow_late_submission" value="1" class="rounded mr-3">
                         <span class="text-sm font-medium text-gray-700">Allow Late Submission</span>
                     </label>
                     <p class="text-xs text-gray-500 mt-1">Students can submit after due date</p>
@@ -229,10 +229,19 @@
                 <!-- Notifications -->
                 <div>
                     <label class="flex items-center">
-                        <input type="checkbox" name="notify_on_assign" checked class="rounded mr-3">
+                        <input type="hidden" name="notify_on_assign" value="0">
+                        <input type="checkbox" name="notify_on_assign" value="1" checked class="rounded mr-3">
                         <span class="text-sm font-medium text-gray-700">Notify Students</span>
                     </label>
                     <p class="text-xs text-gray-500 mt-1">Send email notification when published</p>
+                </div>
+
+                <!-- Total Marks -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Total Marks *</label>
+                    <input type="number" name="marks" id="marks" min="1" max="1000" value="100" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        placeholder="Enter total marks">
                 </div>
 
                 <!-- Grading Type -->
@@ -260,6 +269,12 @@
         <!-- Hidden Fields -->
         <input type="hidden" name="assign_to" value="all">
         <input type="hidden" name="status" id="assignmentStatus" value="draft">
+        
+        <!-- Hidden boolean fields with default values -->
+        <input type="hidden" name="limit_attempts" value="0">
+        <input type="hidden" name="notify_on_submission" value="0">
+        <input type="hidden" name="send_reminders" value="0">
+        <input type="hidden" name="notify_late_submission" value="0">
 
         <!-- Action Buttons -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">

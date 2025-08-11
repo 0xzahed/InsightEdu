@@ -1,5 +1,18 @@
 @extends('layouts.dashboard')
 
+@section('title', 'Take Exam: ' . $exam->title)
+
+@section('content')
+<!-- Exam metadata for JavaScript -->
+<div id="examMeta" 
+     data-time-left="{{ $timeLeftSeconds ?? 0 }}"
+     data-exam-id="{{ $exam->id }}"
+     data-attempt-id="{{ $currentAttempt->id ?? ($ongoingAttempt->id ?? '') }}"
+     data-save-url="{{ route('exams.save-progress', $exam->id) }}"
+     data-auto-submit="{{ $exam->auto_submit ? 'true' : 'false' }}"
+     style="display: none;">
+</div>nds('layouts.dashboard')
+
 @section('title', 'Take Exam - ' . $exam->title)
 
 @section('content')
@@ -301,42 +314,24 @@
      data-attempt-id="{{ $currentAttempt->id ?? '' }}">
 </div>
 
-<!-- Server-side timer display with auto-refresh -->
-<meta http-equiv="refresh" content="60">
 <style>
-    .timer-warning { animation: pulse 2s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .timer-warning { 
+        animation: pulse 2s infinite; 
+    }
+    @keyframes pulse { 
+        0%, 100% { opacity: 1; } 
+        50% { opacity: 0.7; } 
+    }
+    .exam-container {
+        max-width: 900px;
+        margin: 0 auto;
+    }
 </style>
 @endif
 
 @section('scripts')
 @parent
-<!-- Use server-side timer instead of JavaScript for better security -->
-<script>
-// Simplified JavaScript - only for UX, not for actual timing
-document.addEventListener('DOMContentLoaded', function() {
-    // Page leave warning
-    window.addEventListener('beforeunload', function(e) {
-        if (!document.querySelector('#examForm').submitted) {
-            e.preventDefault();
-            e.returnValue = 'Are you sure you want to leave? Your progress may be lost.';
-            return e.returnValue;
-        }
-    });
-    
-    // Auto-refresh every 60 seconds to sync with server
-    setTimeout(function() {
-        location.reload();
-    }, 60000);
-    
-    // Submit confirmation
-    const examForm = document.getElementById('examForm');
-    if (examForm) {
-        examForm.addEventListener('submit', function() {
-            this.submitted = true;
-        });
-    }
-});
-</script>
+@vite('resources/js/pages/exams-take.js')
+@endsection
 @endsection
 @endsection

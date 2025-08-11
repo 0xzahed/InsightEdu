@@ -275,6 +275,88 @@ class Exam extends Model
     }
 
     /**
+     * Enhanced eligibility check that returns both boolean and reason code/message.
+     * @return array{allowed:bool, reason:string, message:string}
+     */
+    public function startEligibility($student): array
+    {
+        $tz = config('app.timezone');
+        $now = now();
+        
+        // Convert stored UTC times to app timezone for comparison
+        $start = $this->start_datetime ? $this->start_datetime->copy()->setTimezone($tz) : null;
+        $end = $this->end_datetime ? $this->end_datetime->copy()->setTimezone($tz) : null;
+        $nowLocal = $now->copy()->setTimezone($tz);
+        
+        // Display strings
+        $startDisp = $start ? $start->toDateTimeString() : 'N/A';
+        $endDisp = $end ? $end->toDateTimeString() : 'N/A';
+        $nowDisp = $nowLocal->toDateTimeString();
+
+        if ($this->status !== 'published') {
+            return [
+                'allowed' => false,
+                'reason' => 'not_published',
+                'message' => 'Exam is not published yet.'
+            ];
+        }
+
+        if (!$student->courses()->where('courses.id', $this->course_id)->exists()) {
+            return [
+                'allowed' => false,
+                'reason' => 'not_enrolled',
+                'message' => 'You are not enrolled in the related course.'
+            ];
+        }
+
+        // Use local timezone comparison instead of UTC
+        if ($start && $nowLocal->lt($start)) {
+            return [
+                'allowed' => false,
+                'reason' => 'before_start',
+                'message' => 'Exam has not started yet. Start: ' . $startDisp . ' Now: ' . $nowDisp . ' TZ:' . $tz
+            ];
+        }
+        if ($end && $nowLocal->gt($end)) {
+            return [
+                'allowed' => false,
+                'reason' => 'after_end',
+                'message' => 'Exam time window has ended. End: ' . $endDisp . ' Now: ' . $nowDisp . ' TZ:' . $tz
+            ];
+        }        if ($this->access_control === 'cohort_only' && $this->groups()->exists()) {
+            $studentGroupIds = \App\Models\CourseGroup::where('course_id', $this->course_id)
+                ->whereHas('students', function ($q) use ($student) {
+                    $q->where('users.id', $student->id);
+                })
+                ->pluck('id');
+            if (!$this->groups()->whereIn('course_group_id', $studentGroupIds)->exists()) {
+                return [
+                    'allowed' => false,
+                    'reason' => 'cohort_restricted',
+                    'message' => 'You are not in the permitted cohort for this exam.'
+                ];
+            }
+        }
+
+        if ($this->max_attempts > 0) {
+            $attemptCount = $this->attempts()->where('student_id', $student->id)->count();
+            if ($attemptCount >= $this->max_attempts) {
+                return [
+                    'allowed' => false,
+                    'reason' => 'attempt_limit_reached',
+                    'message' => 'You have reached the maximum number of attempts.'
+                ];
+            }
+        }
+
+        return [
+            'allowed' => true,
+            'reason' => 'ok',
+            'message' => 'Eligible to start. Start: ' . $startDisp . ' End: ' . $endDisp . ' Now: ' . $nowDisp . ' TZ:' . $tz
+        ];
+    }
+
+    /**
      * Auto-grade MCQ answers for an attempt.
      */
     public function gradeMcqAnswers(array $submittedAnswers): float

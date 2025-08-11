@@ -124,7 +124,7 @@
                         <span id="emailLabel">University Email Address</span>
                     </label>
                     <div class="relative">
-                        <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 pl-12 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="abu15-4716@diu.edu.bd">
+                        <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 pl-12 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="your.email@diu.edu.bd">
                         <i class="fas fa-envelope absolute left-4 top-1/2 transform -translate-y-1/2 text-white/60"></i>
                     </div>
                     <div id="emailError" class="text-red-300 text-sm mt-1 hidden">Please enter a valid university email address</div>

@@ -9,6 +9,7 @@ class Grade extends Model
     protected $fillable = [
         'student_id',
         'course_id',
+        'assignment_id',
         'assignment_type',
         'grade',
         'max_points',
@@ -35,5 +36,11 @@ class Grade extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    // Relationship with assignment
+    public function assignment()
+    {
+        return $this->belongsTo(Assignment::class);
     }
 }

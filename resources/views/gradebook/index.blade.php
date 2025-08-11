@@ -214,24 +214,17 @@
             <!-- Assignment Categories Summary -->
             <div class="p-4 bg-gray-50 border-b border-gray-200">
                 <div class="flex flex-wrap gap-4">
-                    <div class="assignment-category category-exam bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Midterm (25 marks)</span>
-                    </div>
-                    <div class="assignment-category category-exam bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Final (40 marks)</span>
-                    </div>
-                    <div class="assignment-category category-quiz bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Quiz (15 marks)</span>
-                    </div>
-                    <div class="assignment-category category-homework bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Assignment (5 marks)</span>
-                    </div>
-                    <div class="assignment-category category-participation bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Attendance (7 marks)</span>
-                    </div>
-                    <div class="assignment-category category-project bg-white px-3 py-2 rounded-lg">
-                        <span class="text-sm font-medium text-gray-700">Presentation (8 marks)</span>
-                    </div>
+                    @if(isset($assignments) && $assignments->count() > 0)
+                        @foreach($assignments as $assignment)
+                            <div class="assignment-category category-{{ strtolower($assignment->assignment_type) }} bg-white px-3 py-2 rounded-lg">
+                                <span class="text-sm font-medium text-gray-700">{{ $assignment->title }} ({{ $assignment->marks }} marks)</span>
+                            </div>
+                        @endforeach
+                    @else
+                        <div class="assignment-category bg-white px-3 py-2 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">No assignments found</span>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -250,59 +243,37 @@
                                 </div>
                             </th>
 
-                            <!-- Exam Columns -->
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-red-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Midterm</div>
-                                    <div class="text-xs text-gray-500">/25</div>
-                                </div>
-                            </th>
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-red-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Final</div>
-                                    <div class="text-xs text-gray-500">/40</div>
-                                </div>
-                            </th>
+                            <!-- Fixed Category Columns -->
+                            @if(isset($assignmentTypes) && count($assignmentTypes))
+                                @foreach($assignmentTypes as $type => $max)
+                                    @php
+                                        $label = match($type) {
+                                            'quiz1' => 'Quiz 1',
+                                            'quiz2' => 'Quiz 2',
+                                            'quiz3' => 'Quiz 3',
+                                            default => ucfirst($type)
+                                        };
+                                    @endphp
+                                    <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-indigo-50">
+                                        <div class="assignment-header">
+                                            <div class="font-semibold">{{ $label }}</div>
+                                            <div class="text-xs text-gray-500">/{{ $max }}</div>
+                                        </div>
+                                    </th>
+                                @endforeach
+                            @endif
 
-                            <!-- Quiz Columns -->
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-yellow-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Quiz 1</div>
-                                    <div class="text-xs text-gray-500">/15</div>
-                                </div>
-                            </th>
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-yellow-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Quiz 2</div>
-                                    <div class="text-xs text-gray-500">/15</div>
-                                </div>
-                            </th>
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-yellow-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Quiz 3</div>
-                                    <div class="text-xs text-gray-500">/15</div>
-                                </div>
-                            </th>
-
-                            <!-- Other Columns -->
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-blue-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Assignment</div>
-                                    <div class="text-xs text-gray-500">/5</div>
-                                </div>
-                            </th>
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-purple-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Presentation</div>
-                                    <div class="text-xs text-gray-500">/8</div>
-                                </div>
-                            </th>
-                            <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-green-50">
-                                <div class="assignment-header">
-                                    <div class="font-semibold">Attendance</div>
-                                    <div class="text-xs text-gray-500">/7</div>
-                                </div>
-                            </th>
+                            <!-- Actual Assignment Columns -->
+                            @if(isset($assignments) && $assignments->count() > 0)
+                                @foreach($assignments as $assignment)
+                                    <th class="grade-cell px-2 py-3 text-center font-semibold text-gray-700 bg-blue-50">
+                                        <div class="assignment-header">
+                                            <div class="font-semibold text-xs">{{ $assignment->title }}</div>
+                                            <div class="text-xs text-gray-500">/{{ $assignment->marks }}</div>
+                                        </div>
+                                    </th>
+                                @endforeach
+                            @endif
 
                             <!-- Actions -->
                             <th class="px-4 py-3 text-center font-semibold text-gray-700 min-w-32">Actions</th>
@@ -319,7 +290,8 @@
                         // Get existing grades for this student
                         $studentGrades = $grades->where('student_id', $student->id)
                         ->where('course_id', $selectedCourseId)
-                        ->keyBy('assignment_type');
+                        ->whereNotNull('assignment_id')
+                        ->keyBy('assignment_id');
                         @endphp
                         <tr class="student-row border-b border-gray-100">
                             <td class="sticky-column px-4 py-3">
@@ -330,78 +302,52 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="midterm"
-                                    value="{{ $studentGrades->get('midterm')?->grade ?? '' }}"
-                                    min="0" max="25" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="final"
-                                    value="{{ $studentGrades->get('final')?->grade ?? '' }}"
-                                    min="0" max="40" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="quiz1"
-                                    value="{{ $studentGrades->get('quiz1')?->grade ?? '' }}"
-                                    min="0" max="15" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="quiz2"
-                                    value="{{ $studentGrades->get('quiz2')?->grade ?? '' }}"
-                                    min="0" max="15" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="quiz3"
-                                    value="{{ $studentGrades->get('quiz3')?->grade ?? '' }}"
-                                    min="0" max="15" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="assignment"
-                                    value="{{ $studentGrades->get('assignment')?->grade ?? '' }}"
-                                    min="0" max="5" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="presentation"
-                                    value="{{ $studentGrades->get('presentation')?->grade ?? '' }}"
-                                    min="0" max="8" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
-                            <td class="grade-cell px-2 py-3 text-center">
-                                <input type="number" class="grade-input"
-                                    data-student-id="{{ $student->id }}"
-                                    data-course-id="{{ $selectedCourseId }}"
-                                    data-assignment-type="attendance"
-                                    value="{{ $studentGrades->get('attendance')?->grade ?? '' }}"
-                                    min="0" max="7" placeholder="-"
-                                    onchange="autoSaveGrade(this)">
-                            </td>
+                            
+                            <!-- Fixed Category Grade Cells -->
+                            @if(isset($assignmentTypes) && count($assignmentTypes))
+                                @php
+                                    $fixedGrades = $grades->where('student_id', $student->id)
+                                        ->where('course_id', $selectedCourseId)
+                                        ->whereNull('assignment_id')
+                                        ->keyBy('assignment_type');
+                                @endphp
+                                @foreach($assignmentTypes as $type => $max)
+                                    @php
+                                        $gradeEntry = $fixedGrades->get($type);
+                                        $fixedValue = $gradeEntry?->grade ?? '';
+                                    @endphp
+                                    <td class="grade-cell px-2 py-3 text-center">
+                                        <input type="number" class="grade-input"
+                                            data-student-id="{{ $student->id }}"
+                                            data-course-id="{{ $selectedCourseId }}"
+                                            data-assignment-type="{{ $type }}"
+                                            value="{{ $fixedValue }}"
+                                            min="0" max="{{ $max }}" placeholder="-"
+                                            onchange="autoSaveGrade(this)">
+                                    </td>
+                                @endforeach
+                            @endif
+
+                            <!-- Actual Assignment Grade Cells -->
+                            @if(isset($assignments) && $assignments->count() > 0)
+                                @foreach($assignments as $assignment)
+                                    @php
+                                        $assignmentGrade = $studentGrades->get($assignment->id);
+                                        $assignmentValue = $assignmentGrade?->grade ?? '';
+                                    @endphp
+                                    <td class="grade-cell px-2 py-3 text-center">
+                                        <input type="number" class="grade-input"
+                                            data-student-id="{{ $student->id }}"
+                                            data-course-id="{{ $selectedCourseId }}"
+                                            data-assignment-id="{{ $assignment->id }}"
+                                            data-assignment-type="assignment"
+                                            value="{{ $assignmentValue }}"
+                                            min="0" max="{{ $assignment->marks }}" placeholder="-"
+                                            onchange="autoSaveGrade(this)">
+                                    </td>
+                                @endforeach
+                            @endif
+                            
                             <td class="px-4 py-3 text-center">
                                 <div class="flex justify-center gap-1">
                                     <button class="text-blue-600 hover:text-blue-800 p-1" title="Email Student">
@@ -484,6 +430,21 @@
                                     value="5" min="0" max="7" placeholder="-"
                                     onchange="autoSaveGrade(this)">
                             </td>
+                            
+                            <!-- Sample Assignment Grades for Actual Assignments -->
+                            @if(isset($assignments) && $assignments->count() > 0)
+                                @foreach($assignments as $assignment)
+                                    <td class="grade-cell px-2 py-3 text-center">
+                                        <input type="number" class="grade-input"
+                                            data-student-id="1"
+                                            data-assignment-id="{{ $assignment->id }}"
+                                            data-assignment-type="assignment"
+                                            value="" min="0" max="{{ $assignment->marks }}" placeholder="-"
+                                            onchange="autoSaveGrade(this)">
+                                    </td>
+                                @endforeach
+                            @endif
+                            
                             <td class="px-4 py-3 text-center">
                                 <div class="flex justify-center gap-1">
                                     <button class="text-blue-600 hover:text-blue-800 p-1" title="Email Student">
@@ -565,6 +526,21 @@
                                     value="6" min="0" max="7" placeholder="-"
                                     onchange="autoSaveGrade(this)">
                             </td>
+                            
+                            <!-- Sample Assignment Grades for Actual Assignments (Student 2) -->
+                            @if(isset($assignments) && $assignments->count() > 0)
+                                @foreach($assignments as $assignment)
+                                    <td class="grade-cell px-2 py-3 text-center">
+                                        <input type="number" class="grade-input"
+                                            data-student-id="2"
+                                            data-assignment-id="{{ $assignment->id }}"
+                                            data-assignment-type="assignment"
+                                            value="" min="0" max="{{ $assignment->marks }}" placeholder="-"
+                                            onchange="autoSaveGrade(this)">
+                                    </td>
+                                @endforeach
+                            @endif
+                            
                             <td class="px-4 py-3 text-center">
                                 <div class="flex justify-center gap-1">
                                     <button class="text-blue-600 hover:text-blue-800 p-1" title="Email Student">

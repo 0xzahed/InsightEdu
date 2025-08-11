@@ -9,16 +9,19 @@ let attemptId;
 let examId;
 let saveUrl;
 let heartbeatUrl;
+let autoSubmitEnabled;
 let isSubmitting = false;
 
 document.addEventListener('DOMContentLoaded', function() {
     const examMeta = document.getElementById('examMeta');
     if (!examMeta) return;
     
-    timeLeft = parseInt(examMeta.dataset.timeLeft);
+    // Get data from PHP via data attributes
+    timeLeft = parseInt(examMeta.dataset.timeLeft) || 0;
+    examId = examMeta.dataset.examId;
+    attemptId = examMeta.dataset.attemptId;
     saveUrl = examMeta.dataset.saveUrl;
-    attemptId = examMeta.dataset.attemptId || document.querySelector('input[name="attempt_id"]')?.value;
-    examId = examMeta.dataset.examId || window.location.pathname.split('/')[2];
+    autoSubmitEnabled = examMeta.dataset.autoSubmit === 'true';
     heartbeatUrl = `/exams/${examId}/heartbeat`;
     
     if (timeLeft > 0) {
@@ -40,8 +43,11 @@ document.addEventListener('DOMContentLoaded', function() {
             if (confirmSubmit) {
                 isSubmitting = true;
                 stopAllTimers();
-                this.querySelector('button[type="submit"]').textContent = 'Submitting...';
-                this.querySelector('button[type="submit"]').disabled = true;
+                const submitButton = this.querySelector('button[type="submit"]');
+                if (submitButton) {
+                    submitButton.textContent = 'Submitting...';
+                    submitButton.disabled = true;
+                }
             } else {
                 e.preventDefault();
             }
@@ -62,26 +68,38 @@ function startTimer() {
     if (!timerElement) return;
     
     examTimer = setInterval(function() {
-        timeLeft--;
+        if (timeLeft <= 0) {
+            timerElement.textContent = '0:00';
+            if (autoSubmitEnabled) {
+                autoSubmit();
+            }
+            return;
+        }
         
         const minutes = Math.floor(timeLeft / 60);
         const seconds = timeLeft % 60;
-        
         timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
         
-        // Warning colors
+        // Update warning colors and container
+        const container = timerElement.closest('.rounded-lg');
         if (timeLeft <= 300) { // 5 minutes
-            timerElement.className = 'text-2xl font-bold text-red-600';
-            timerElement.parentElement.className = 'bg-red-50 border border-red-200 rounded-lg p-4';
+            timerElement.className = 'text-2xl font-bold text-red-600 timer-warning';
+            if (container) {
+                container.className = 'bg-red-50 border border-red-200 rounded-lg p-4';
+            }
         } else if (timeLeft <= 600) { // 10 minutes
             timerElement.className = 'text-2xl font-bold text-orange-600';
-            timerElement.parentElement.className = 'bg-orange-50 border border-orange-200 rounded-lg p-4';
+            if (container) {
+                container.className = 'bg-orange-50 border border-orange-200 rounded-lg p-4';
+            }
+        } else {
+            timerElement.className = 'text-2xl font-bold text-green-600';
+            if (container) {
+                container.className = 'bg-green-50 border border-green-200 rounded-lg p-4';
+            }
         }
         
-        // Auto-submit when time runs out
-        if (timeLeft <= 0) {
-            autoSubmit();
-        }
+        timeLeft--;
     }, 1000);
 }
 

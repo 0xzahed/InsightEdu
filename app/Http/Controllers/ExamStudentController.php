@@ -31,23 +31,14 @@ class ExamStudentController extends Controller
             return redirect()->route('exams.index')->with('error', 'Only students can take exams.');
         }
 
-        // Use the new canStudentStart method
-        if (!$exam->canStudentStart($user)) {
-            $message = 'You cannot take this exam. ';
-            if ($exam->status !== 'published') {
-                $message .= 'The exam is not yet available.';
-            } elseif (!$user->courses()->where('courses.id', $exam->course_id)->exists()) {
-                $message .= 'You are not enrolled in this course.';
-            } elseif ($exam->access_control === 'cohort_only' && $exam->groups()->exists()) {
-                $message .= 'You are not assigned to the cohort for this exam.';
-            } elseif ($exam->max_attempts > 0) {
-                $attemptCount = $exam->attempts()->where('student_id', $user->id)->count();
-                if ($attemptCount >= $exam->max_attempts) {
-                    $message .= 'You have reached the maximum number of attempts.';
-                }
-            } else {
-                $message .= 'Time window has passed or other restrictions apply.';
-            }
+        $eligibility = method_exists($exam, 'startEligibility') ? $exam->startEligibility($user) : ['allowed' => $exam->canStudentStart($user), 'reason' => 'legacy', 'message' => ''];
+        if (!$eligibility['allowed']) {
+            $message = 'You cannot take this exam. ' . ($eligibility['message'] ?? '');
+            Log::warning('Exam start blocked', [
+                'exam_id' => $exam->id,
+                'student_id' => $user->id,
+                'reason' => $eligibility['reason'] ?? 'unknown'
+            ]);
             return redirect()->route('exams.index')->with('error', $message);
         }
 

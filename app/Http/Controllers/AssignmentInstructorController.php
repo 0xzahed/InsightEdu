@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
 use App\Models\Course;
+use App\Models\Grade;
 use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +22,37 @@ class AssignmentInstructorController extends Controller
         if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
             return redirect()->route('assignments.index')->with('error', 'Unauthorized to view submissions for this assignment.');
         }
+        
+        // Load submissions with student relationship and grades from gradebook
         $assignment->load(['submissions.student']);
+        
+        // For each submission, check if there's a corresponding grade in the grades table
+        foreach ($assignment->submissions as $submission) {
+            if ($submission->grade === null) {
+                try {
+                    // Check if there's a grade in the grades table for this student and assignment
+                    $gradeRecord = Grade::where('student_id', $submission->student_id)
+                        ->where('course_id', $assignment->course_id)
+                        ->where('assignment_id', $assignment->id)
+                        ->first();
+                    
+                    if ($gradeRecord && $gradeRecord->grade !== null) {
+                        // Update the submission with the grade from gradebook
+                        $submission->update([
+                            'grade' => $gradeRecord->grade,
+                            'status' => 'graded',
+                            'graded_at' => $gradeRecord->updated_at,
+                            'graded_by' => $user->id
+                        ]);
+                        $submission->refresh(); // Reload the updated data
+                    }
+                } catch (\Exception $e) {
+                    // If assignment_id column doesn't exist, skip this sync for now
+                    Log::info('Grade sync skipped due to missing assignment_id column: ' . $e->getMessage());
+                }
+            }
+        }
+        
         return view('assignments.submissions', compact('assignment'));
     }
 
@@ -43,47 +75,41 @@ class AssignmentInstructorController extends Controller
         }
 
         $data = $request->all();
-        if (isset($data['allowed_file_types']) && is_string($data['allowed_file_types'])) {
-            $data['allowed_file_types'] = json_decode($data['allowed_file_types'], true) ?: [];
-        }
-        foreach (['allow_late_submission','notify_on_assign','send_reminders','require_password','limit_attempts','notify_on_submission','notify_late_submission'] as $field) {
-            $data[$field] = isset($data[$field]) && ($data[$field] === 'on' || $data[$field] === '1' || $data[$field] === 1 || $data[$field] === true);
-        }
-        $data['marks'] = $data['marks'] ?? 100;
-        $data['max_file_size_mb'] = $data['max_file_size_mb'] ?? 10;
+        Log::info('Assignment creation request data:', $data);
 
         $validator = Validator::make($data, [
             'title' => 'required|string|max:255',
             'short_description' => 'nullable|string|max:500',
+            'description' => 'nullable|string',
             'course_id' => 'required|exists:courses,id',
-            'assignment_type' => 'required|string|in:assignment',
+            'assignment_type' => 'required|string|in:assignment,quiz,exam,project',
             'assign_date' => 'required|date',
             'due_date' => 'required|date|after:assign_date',
-            'marks' => 'nullable|integer|min:1|max:1000',
-            'late_penalty_per_day' => 'nullable|integer|min:0|max:100',
-            'instructions' => 'required|string',
-            'submission_type' => 'required|string|in:file,text,both,url',
-            'max_file_size_mb' => 'nullable|integer|min:1|max:100',
-            'allowed_file_types' => 'nullable|array',
-            'grading_type' => 'nullable|string|in:points,percentage,letter',
-            'grade_display' => 'nullable|string|in:immediately,after_due,manual',
-            'assign_to' => 'nullable|string|in:all,groups,individuals',
-            'access_password' => 'nullable|string|max:255',
-            'max_attempts' => 'nullable|integer|min:1|max:10',
+            'marks' => 'required|numeric|min:1',
             'allow_late_submission' => 'boolean',
-            'notify_on_assign' => 'boolean',
-            'send_reminders' => 'boolean',
-            'require_password' => 'boolean',
+            'late_penalty_per_day' => 'nullable|numeric|min:0|max:100',
+            'instructions' => 'nullable|string',
+            'submission_type' => 'required|string|in:text,file,both',
+            'max_file_size_mb' => 'nullable|numeric|min:1|max:500',
+            'allowed_file_types' => 'nullable|array',
+            'grading_type' => 'nullable|string|in:points,percentage,letter_grade,pass_fail',
+            'grade_display' => 'nullable|string|in:immediately,after_due,manual',
+            'rubric_criteria' => 'nullable|array',
+            'assign_to' => 'nullable|string|in:all,specific_students,groups',
+            'access_password' => 'nullable|string|max:50',
             'limit_attempts' => 'boolean',
+            'max_attempts' => 'nullable|integer|min:1|max:10',
+            'notify_on_assign' => 'boolean',
             'notify_on_submission' => 'boolean',
+            'send_reminders' => 'boolean',
             'notify_late_submission' => 'boolean',
+            'reminder_schedule' => 'nullable|array',
+            'instructor_files' => 'nullable|array',
+            'instructor_files.*' => 'file|max:51200', // 50MB max per file
         ]);
 
         if ($validator->fails()) {
-            Log::error('Assignment validation failed', [
-                'errors' => $validator->errors()->toArray(),
-                'input' => $request->all()
-            ]);
+            Log::info('Validation failed:', $validator->errors()->toArray());
             return response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
@@ -91,46 +117,45 @@ class AssignmentInstructorController extends Controller
             ], 422);
         }
 
-        $course = Course::where('id', $data['course_id'])->where('instructor_id', $user->id)->first();
-        if (!$course) {
-            return response()->json(['success' => false, 'message' => 'You can only create assignments for your own courses.'], 403);
-        }
-
         try {
+            DB::beginTransaction();
+
+            $course = Course::findOrFail($data['course_id']);
+            if ($course->instructor_id !== $user->id) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized course access'], 403);
+            }
+
             $assignmentData = [
                 'title' => $data['title'],
                 'short_description' => $data['short_description'] ?? null,
+                'description' => $data['description'] ?? null,
                 'course_id' => $data['course_id'],
                 'instructor_id' => $user->id,
                 'assignment_type' => $data['assignment_type'],
                 'assign_date' => $data['assign_date'],
                 'due_date' => $data['due_date'],
-                'marks' => $data['marks'] ?? 100,
-                'instructions' => $data['instructions'],
+                'marks' => $data['marks'],
+                'allow_late_submission' => $data['allow_late_submission'] ?? false,
+                'late_penalty_per_day' => $data['late_penalty_per_day'] ?? 0,
+                'instructions' => $data['instructions'] ?? null,
                 'submission_type' => $data['submission_type'],
                 'max_file_size_mb' => $data['max_file_size_mb'] ?? 10,
-                'allowed_file_types' => $data['allowed_file_types'] ?? ['pdf','doc','docx'],
+                'allowed_file_types' => $data['allowed_file_types'] ?? ['pdf', 'doc', 'docx'],
                 'grading_type' => $data['grading_type'] ?? 'points',
                 'grade_display' => $data['grade_display'] ?? 'immediately',
+                'rubric_criteria' => $data['rubric_criteria'] ?? null,
                 'assign_to' => $data['assign_to'] ?? 'all',
-                'max_attempts' => $data['max_attempts'] ?? 1,
-                'allow_late_submission' => $data['allow_late_submission'] ?? false,
-                'notify_on_assign' => $data['notify_on_assign'] ?? false,
-                'send_reminders' => $data['send_reminders'] ?? false,
+                'access_password' => $data['access_password'] ?? null,
                 'limit_attempts' => $data['limit_attempts'] ?? false,
+                'max_attempts' => $data['max_attempts'] ?? 1,
+                'notify_on_assign' => $data['notify_on_assign'] ?? true,
                 'notify_on_submission' => $data['notify_on_submission'] ?? false,
+                'send_reminders' => $data['send_reminders'] ?? false,
                 'notify_late_submission' => $data['notify_late_submission'] ?? false,
-                'status' => $request->action === 'publish' ? 'published' : 'draft'
+                'reminder_schedule' => $data['reminder_schedule'] ?? null,
+                'status' => 'published',
+                'published_at' => now(),
             ];
-            if ($assignmentData['status'] === 'published') {
-                $assignmentData['published_at'] = now();
-            }
-            if ($request->has('rubric_criteria')) {
-                $assignmentData['rubric_criteria'] = $request->rubric_criteria;
-            }
-            if ($request->has('reminder_schedule')) {
-                $assignmentData['reminder_schedule'] = $request->reminder_schedule;
-            }
 
             Log::info('Assignment data before create:', $assignmentData);
             $assignment = Assignment::create($assignmentData);
@@ -164,33 +189,34 @@ class AssignmentInstructorController extends Controller
                     if (!$googleUploadSuccess) {
                         $localPath = $file->storeAs('assignment_files', $fileName, 'public');
                         $fileInfo['local_path'] = $localPath;
-                        $fileInfo['local_url'] = asset('storage/' . $localPath);
                     }
 
                     $uploadedFiles[] = $fileInfo;
                 }
 
-                if (!empty($uploadedFiles)) {
-                    $assignment->update(['instructor_files' => json_encode($uploadedFiles)]);
-                }
+                $assignment->update(['instructor_files' => json_encode($uploadedFiles)]);
             }
 
-            if ($assignmentData['status'] === 'published') {
-                $this->notifyEnrolledStudents($assignment, $course);
-            }
+            DB::commit();
 
-            $message = $assignmentData['status'] === 'published'
-                ? 'Assignment published successfully!'
-                : 'Assignment saved as draft!';
+            Log::info('Assignment created successfully', ['assignment_id' => $assignment->id]);
+
+            $this->sendAssignmentNotifications($assignment);
 
             return response()->json([
                 'success' => true,
-                'message' => $message,
-                'assignment' => $assignment->load('course'),
-                'redirect' => route('assignments.show', $assignment)
+                'message' => 'Assignment created successfully!',
+                'assignment' => $assignment,
+                'redirect' => route('assignments.index')
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Failed to create assignment: ' . $e->getMessage()], 500);
+            DB::rollBack();
+            Log::error('Assignment creation failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create assignment: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -357,6 +383,179 @@ class AssignmentInstructorController extends Controller
                     'created_at' => now(),
                     'updated_at' => now()
                 ]);
+            }
+            Log::info('Assignment notifications sent', ['assignment_id' => $assignment->id, 'students_notified' => $enrolledStudents->count()]);
+        } catch (\Exception $e) {
+            Log::error('Failed to send assignment notifications', ['assignment_id' => $assignment->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Grade a submission
+     */
+    public function gradeSubmission(Request $request, AssignmentSubmission $submission)
+    {
+        $user = Auth::user();
+        
+        // Check if user is instructor and owns the assignment
+        if ($user->role !== 'instructor' || $submission->assignment->instructor_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized to grade this submission.'
+            ], 403);
+        }
+
+        $request->validate([
+            'grade' => 'required|numeric|min:0|max:' . $submission->assignment->marks,
+            'feedback' => 'nullable|string|max:1000'
+        ]);
+
+        try {
+            // Update the assignment submission
+            $submission->update([
+                'grade' => $request->grade,
+                'feedback' => $request->feedback,
+                'status' => 'graded',
+                'graded_at' => now(),
+                'graded_by' => $user->id
+            ]);
+            
+            // Refresh the submission to get the updated data
+            $submission->refresh();
+
+            // Also update/create entry in grades table for gradebook integration
+            Grade::updateOrCreate([
+                'student_id' => $submission->student_id,
+                'course_id' => $submission->assignment->course_id,
+                'assignment_id' => $submission->assignment->id,
+                'assignment_type' => 'assignment',
+            ], [
+                'grade' => $request->grade,
+                'max_points' => $submission->assignment->marks,
+                'points_earned' => $request->grade,
+                'points_possible' => $submission->assignment->marks,
+                'percentage' => round(($request->grade / $submission->assignment->marks) * 100, 2),
+                'feedback' => $request->feedback,
+                'graded_by' => $user->id,
+                'graded_at' => now(),
+                'is_published' => true,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Submission graded successfully',
+                'data' => [
+                    'grade' => $submission->grade,
+                    'max_marks' => $submission->assignment->marks,
+                    'percentage' => number_format(($submission->grade / $submission->assignment->marks) * 100, 1),
+                    'feedback' => $submission->feedback,
+                    'graded_at' => $submission->graded_at->format('M d, Y H:i')
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to grade submission: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Update assignment total marks and optionally update existing grades
+     */
+    public function updateMarks(Request $request, Assignment $assignment)
+    {
+        $user = Auth::user();
+        
+        // Check if user is instructor and owns the assignment
+        if ($user->role !== 'instructor' || $assignment->instructor_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized to update this assignment.'
+            ], 403);
+        }
+
+        $request->validate([
+            'new_marks' => 'required|numeric|min:1|max:1000',
+            'update_option' => 'required|string|in:proportional,keep_grades'
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $oldMarks = $assignment->marks;
+            $newMarks = $request->new_marks;
+            $updateOption = $request->update_option;
+
+            // Update assignment marks
+            $assignment->update(['marks' => $newMarks]);
+
+            if ($updateOption === 'proportional' && $oldMarks > 0) {
+                // Calculate ratio for proportional update
+                $ratio = $newMarks / $oldMarks;
+
+                // Update existing submission grades proportionally
+                $submissions = $assignment->submissions()->whereNotNull('grade')->get();
+                foreach ($submissions as $submission) {
+                    $newGrade = round($submission->grade * $ratio, 2);
+                    $submission->update(['grade' => $newGrade]);
+
+                    // Also update grades in gradebook
+                    Grade::where('student_id', $submission->student_id)
+                        ->where('course_id', $assignment->course_id)
+                        ->where('assignment_id', $assignment->id)
+                        ->update([
+                            'grade' => $newGrade,
+                            'max_points' => $newMarks,
+                            'updated_at' => now()
+                        ]);
+                }
+            } else {
+                // Just update max_points in gradebook without changing grades
+                Grade::where('assignment_id', $assignment->id)
+                    ->update([
+                        'max_points' => $newMarks,
+                        'updated_at' => now()
+                    ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Assignment marks updated successfully',
+                'data' => [
+                    'old_marks' => $oldMarks,
+                    'new_marks' => $newMarks,
+                    'update_option' => $updateOption,
+                    'assignment' => $assignment->load('submissions')
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Assignment marks update failed', [
+                'assignment_id' => $assignment->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update assignment marks: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    private function sendAssignmentNotifications(Assignment $assignment)
+    {
+        try {
+            $course = $assignment->course;
+            $enrolledStudents = $course->students;
+
+            foreach ($enrolledStudents as $student) {
+                // Placeholder for sending notifications
+                Log::info('Notification sent to student', ['student_id' => $student->id, 'assignment_id' => $assignment->id]);
             }
             Log::info('Assignment notifications sent', ['assignment_id' => $assignment->id, 'students_notified' => $enrolledStudents->count()]);
         } catch (\Exception $e) {

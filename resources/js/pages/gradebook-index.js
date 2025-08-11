@@ -10,6 +10,7 @@
 		if (!updateUrl) return;
 		const studentId = input.getAttribute('data-student-id');
 		const assignmentType = input.getAttribute('data-assignment-type');
+		const assignmentId = input.getAttribute('data-assignment-id');
 		const grade = input.value;
 		const courseSelect = document.getElementById('courseSelect');
 		const courseId = courseSelect ? courseSelect.value : null;
@@ -38,6 +39,7 @@
 			body: JSON.stringify({
 				student_id: studentId,
 				assignment_type: assignmentType,
+				assignment_id: assignmentId || null,
 				grade: grade,
 				course_id: courseId
 			})
@@ -76,37 +78,13 @@
 	}
 
 	function changeCourse() {
+		// Simplify: perform full reload so table headers / assignments stay in sync
 		const select = document.getElementById('courseSelect');
 		if (!select) return;
 		const courseId = select.value;
-		const endpoint = root?.getAttribute('data-course-endpoint');
-		if (!endpoint) {
-			// fallback full reload
-			const url = new URL(window.location.href);
-			url.searchParams.set('course_id', courseId);
-			window.location.href = url.toString();
-			return;
-		}
-		// Lightweight loading state
-		select.disabled = true;
-		fetch(`${endpoint}?course_id=${courseId}`, { headers: { 'Accept': 'application/json' } })
-			.then(r => r.json())
-			.then(data => {
-				if (!data.success) return;
-				const body = document.getElementById('gradebookBody');
-				if (!body) return;
-				body.innerHTML = data.students.map(st => buildStudentRow(st, data.course_id, data.assignment_types)).join('');
-				// Update quick stats
-				const stats = {
-					students: document.querySelector('[data-stat="students"]'),
-					assignments: document.querySelector('[data-stat="assignments"]'),
-					classAvg: document.querySelector('[data-stat="class-avg"]'),
-				};
-				if (stats.students) stats.students.textContent = data.counts.students;
-				if (stats.assignments) stats.assignments.textContent = data.counts.assignments;
-				if (stats.classAvg) stats.classAvg.textContent = (parseFloat(data.class_avg)||0).toFixed(1) + '%';
-			})
-			.finally(() => { select.disabled = false; });
+		const url = new URL(window.location.href);
+		url.searchParams.set('course_id', courseId);
+		window.location.href = url.toString();
 	}
 
 	function buildStudentRow(st, courseId, assignmentTypes) {
@@ -180,7 +158,5 @@
 		sortBy
 	});
 
-	document.addEventListener('DOMContentLoaded', () => {
-		changeCourse();
-	});
+	// Remove auto course reload on DOMContentLoaded to preserve initially rendered data
 })();

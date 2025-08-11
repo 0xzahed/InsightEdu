@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-b12Msg1e.css",
+    "file": "assets/app-DMC-VqNv.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -65,7 +65,7 @@
     "isEntry": true
   },
   "resources/js/pages/assignments-submissions.js": {
-    "file": "assets/assignments-submissions-C3mxXBmV.js",
+    "file": "assets/assignments-submissions-iCmCoarZ.js",
     "name": "assignments-submissions",
     "src": "resources/js/pages/assignments-submissions.js",
     "isEntry": true
@@ -191,13 +191,13 @@
     "isEntry": true
   },
   "resources/js/pages/exams-take.js": {
-    "file": "assets/exams-take-BX8eT6e7.js",
+    "file": "assets/exams-take-mPCFfTs3.js",
     "name": "exams-take",
     "src": "resources/js/pages/exams-take.js",
     "isEntry": true
   },
   "resources/js/pages/gradebook-index.js": {
-    "file": "assets/gradebook-index-CDFB7EMD.js",
+    "file": "assets/gradebook-index-Dl7aio5G.js",
     "name": "gradebook-index",
     "src": "resources/js/pages/gradebook-index.js",
     "isEntry": true

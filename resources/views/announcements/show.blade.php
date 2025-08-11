@@ -31,8 +31,8 @@
             </div>
             <div class="px-6 py-6">
                 <div class="prose prose-lg max-w-none">
-                    <div class="text-gray-700 leading-relaxed">
-                        {!! nl2br(e($announcement->content)) !!}
+                    <div class="text-gray-700 leading-relaxed announcement-content">
+                        {!! $announcement->content !!}
                     </div>
                 </div>
             </div>

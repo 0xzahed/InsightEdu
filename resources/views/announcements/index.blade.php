@@ -45,6 +45,14 @@
                     <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-1 rounded-full">
                         {{ $announcement->course->title }}
                     </span>
+                    
+                    @if(auth()->user()->role === 'instructor' && $announcement->instructor_id === auth()->id())
+                    <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-1 rounded-full">
+                        <i class="fas fa-lock mr-1"></i>
+                        Private to You
+                    </span>
+                    @endif
+                    
                     @if($announcement->priority === 'high')
                     <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-1 rounded-full">
                         <i class="fas fa-exclamation-triangle mr-1"></i>
@@ -65,17 +73,13 @@
 
                 <!-- Content -->
                 <div class="text-gray-600 mb-4">
-                    <p class="break-words">{{ Str::limit($announcement->content, 200) }}</p>
-                    @if(strlen($announcement->content) > 200)
-                    <button class="text-blue-600 hover:text-blue-800 text-sm mt-1" onclick="toggleContent('{{ $announcement->id }}')">
-                        Read more...
-                    </button>
-                    <div id="full-content-{{ $announcement->id }}" class="hidden mt-2">
-                        <p class="break-words">{{ $announcement->content }}</p>
-                        <button class="text-blue-600 hover:text-blue-800 text-sm mt-1" onclick="toggleContent('{{ $announcement->id }}')">
-                            Show less
-                        </button>
+                    <div class="break-words">
+                        {!! Str::limit(strip_tags($announcement->content), 200) !!}
                     </div>
+                    @if(strlen(strip_tags($announcement->content)) > 200)
+                    <a href="{{ route('announcements.show', $announcement) }}" class="text-blue-600 hover:text-blue-800 text-sm mt-1">
+                        Read more...
+                    </a>
                     @endif
                 </div>
 

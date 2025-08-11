@@ -38,7 +38,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Prerequisite Courses</label>
-                <input type="text" name="prerequisites" value="{{ old('prerequisites') }}" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+                <input type="text" name="prerequisites" value="{{ old('prerequisites') }}" placeholder="e.g., CSE XXX, MATH XXX" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
                 <p class="text-xs text-gray-500 mt-1">Comma separated codes</p>
             </div>
             <div>
@@ -95,7 +95,7 @@
 		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 			<div>
 				<label class="block text-sm font-medium text-gray-700 mb-2">Prerequisite Courses</label>
-				<input type="text" name="prerequisites" value="{{ old('prerequisites') }}" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
+				<input type="text" name="prerequisites" value="{{ old('prerequisites') }}" placeholder="e.g., CSE XXX, MATH XXX" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-gray-50">
 				<p class="text-xs text-gray-500 mt-1">Comma separated codes</p>
 			</div>
 			<div>

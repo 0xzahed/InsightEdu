@@ -123,7 +123,7 @@
                 <!-- Email -->
                 <div>
                     <label class="block text-sm font-medium text-white mb-2">University Email Address</label>
-                    <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="abu15-4716@diu.edu.bd" value="{{ old('email') }}">
+                    <input type="email" id="email" name="email" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="your.email@diu.edu.bd" value="{{ old('email') }}">
                     @error('email')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
                 </div>
                 <!-- Student ID (for students) / Employee ID (for instructors) -->

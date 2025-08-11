@@ -398,8 +398,13 @@ class CourseController extends Controller
     public function getStudents($courseId)
     {
         $course = Course::where('instructor_id', Auth::id())->findOrFail($courseId);
-        $students = $course->students()->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.user_id', 'course_student.created_at as pivot_created_at')
-                           ->get();
+        
+        // Use raw query to properly get pivot data
+        $students = DB::table('course_student')
+            ->join('users', 'course_student.student_id', '=', 'users.id')
+            ->where('course_student.course_id', $courseId)
+            ->select('users.id', 'users.first_name', 'users.last_name', 'users.email', 'users.user_id', 'course_student.created_at as pivot_created_at')
+            ->get();
 
         return response()->json([
             'students' => $students,

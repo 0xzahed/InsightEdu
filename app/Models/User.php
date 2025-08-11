@@ -145,7 +145,8 @@ class User extends Authenticatable
 
     public function coursesAsStudent(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id');
+        return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id')
+                    ->withTimestamps();
     }
 
     public function coursesAsInstructor(): HasMany
@@ -168,6 +169,7 @@ class User extends Authenticatable
      */
     public function enrolledCourses(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id');
+        return $this->belongsToMany(Course::class, 'course_student', 'student_id', 'course_id')
+                    ->withTimestamps();
     }
 }

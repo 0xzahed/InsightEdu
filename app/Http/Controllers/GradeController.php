@@ -89,17 +89,32 @@ class GradeController extends Controller
             'values' => [78, 82, 85, 83, 87, 89]
         ];
 
-        // Sample highest grade data
-        $highestGrade = [
-            'grade' => 95.5,
-            'student_name' => 'John Doe'
+        // Get highest grade from actual data
+        $maxGrade = Grade::max('grade') ?? 0;
+        $highestGradeQuery = null;
+        
+        if ($maxGrade > 0) {
+            $highestGradeQuery = Grade::join('users', 'grades.student_id', '=', 'users.id')
+                ->selectRaw('grades.grade, CONCAT(users.first_name, " ", users.last_name) as student_name')
+                ->where('grades.grade', $maxGrade)
+                ->first();
+        }
+
+        $highestGrade = $highestGradeQuery ? [
+            'grade' => $highestGradeQuery->grade ?? 0,
+            'student_name' => $highestGradeQuery->student_name ?? 'No data available'
+        ] : [
+            'grade' => 0,
+            'student_name' => 'No grades recorded'
         ];
 
-        // Sample students at risk data (students with grades below 60%)
-        $studentsAtRisk = collect([
-            ['name' => 'Jane Smith', 'grade' => 58.5],
-            ['name' => 'Bob Johnson', 'grade' => 45.2]
-        ]);
+        // Get students at risk from actual data (grades below 60%)
+        $studentsAtRisk = Grade::join('users', 'grades.student_id', '=', 'users.id')
+            ->selectRaw('CONCAT(users.first_name, " ", users.last_name) as name, AVG(grades.grade) as grade')
+            ->groupBy('users.id', 'users.first_name', 'users.last_name')
+            ->havingRaw('AVG(grades.grade) < 60')
+            ->limit(5)
+            ->get();
 
         // Sample class trend data
         $classTrend = [
@@ -263,15 +278,40 @@ class GradeController extends Controller
                 ], 400);
             }
 
-            // Save grade to database
-            $grade = Grade::updateOrCreate([
+            // Build unique key: include assignment_id if provided so multiple assignments of same type don't overwrite
+            $uniqueKey = [
                 'student_id' => $request->student_id,
                 'course_id' => $request->course_id,
                 'assignment_type' => $request->assignment_type,
-            ], [
-                'grade' => $request->grade,
-                'max_points' => $maxGrade,
-            ]);
+            ];
+            if ($request->filled('assignment_id')) {
+                $uniqueKey['assignment_id'] = $request->assignment_id;
+            }
+
+            // Save grade to database (assignment_id will persist in key if present)
+            $grade = Grade::updateOrCreate(
+                $uniqueKey,
+                [
+                    'grade' => $request->grade,
+                    'max_points' => $maxGrade,
+                ]
+            );
+
+            // If this is an assignment grade, also update the assignment submission if it exists
+            if ($request->assignment_type === 'assignment' && isset($request->assignment_id)) {
+                $submission = AssignmentSubmission::where('student_id', $request->student_id)
+                    ->where('assignment_id', $request->assignment_id)
+                    ->first();
+                
+                if ($submission) {
+                    $submission->update([
+                        'grade' => $request->grade,
+                        'status' => 'graded',
+                        'graded_at' => now(),
+                        'graded_by' => Auth::user()->id
+                    ]);
+                }
+            }
 
             // Log the grade update for debugging
             Log::info('Grade updated', [

@@ -25,10 +25,8 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Score -->
                 <div class="text-center">
-                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full 
-                                {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'bg-green-100' : 'bg-red-100' }} mb-4">
-                        <span class="text-2xl font-bold 
-                                     {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'text-green-600' : 'text-red-600' }}">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-blue-100 mb-4">
+                        <span class="text-2xl font-bold text-blue-600">
                             {{ number_format($attempt->getScorePercentage(), 1) }}%
                         </span>
                     </div>
@@ -36,29 +34,19 @@
                     <p class="text-sm text-gray-600">{{ $attempt->score }} / {{ $exam->total_points }} points</p>
                 </div>
 
-                <!-- Status -->
+                <!-- Marks Obtained -->
                 <div class="text-center">
-                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full 
-                                {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'bg-green-100' : 'bg-red-100' }} mb-4">
-                        <svg class="w-8 h-8 {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'text-green-600' : 'text-red-600' }}" 
-                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            @if($attempt->getScorePercentage() >= $exam->passing_score)
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            @else
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                            @endif
-                        </svg>
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-4">
+                        <span class="text-2xl font-bold text-green-600">{{ $attempt->score }}</span>
                     </div>
-                    <h3 class="font-semibold text-gray-900">Status</h3>
-                    <p class="text-sm {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'text-green-600' : 'text-red-600' }}">
-                        {{ $attempt->getScorePercentage() >= $exam->passing_score ? 'Passed' : 'Failed' }}
-                    </p>
+                    <h3 class="font-semibold text-gray-900">Marks Obtained</h3>
+                    <p class="text-sm text-gray-600">Out of {{ $exam->total_points }}</p>
                 </div>
 
                 <!-- Time Spent -->
                 <div class="text-center">
-                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-blue-100 mb-4">
-                        <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-purple-100 mb-4">
+                        <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                         </svg>
                     </div>

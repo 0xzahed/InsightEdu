@@ -35,6 +35,10 @@
             </div>
             
             <div class="flex gap-3">
+                <button onclick="updateAssignmentMarks()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-edit mr-2"></i>
+                    Update Marks
+                </button>
                 <button onclick="exportSubmissions()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
                     <i class="fas fa-download mr-2"></i>
                     Export CSV
@@ -145,7 +149,7 @@
                         @foreach($assignment->submissions as $submission)
                             @php
                                 $isLate = \Carbon\Carbon::parse($submission->submitted_at)->gt(\Carbon\Carbon::parse($assignment->due_date));
-                                $studentFiles = json_decode($submission->submission_files, true) ?? [];
+                                $studentFiles = $submission->submission_files ?? [];
                             @endphp
                             <tr class="hover:bg-gray-50 submission-row" data-student-name="{{ $submission->student->first_name }} {{ $submission->student->last_name }}">
                                 <td class="px-6 py-4 whitespace-nowrap">
@@ -226,8 +230,10 @@
                                             <i class="fas fa-eye"></i>
                                         </button>
                                         <button onclick="gradeSubmission({{ $submission->id }})" 
-                                                class="text-green-600 hover:text-green-900" title="Grade">
-                                            <i class="fas fa-edit"></i>
+                                                class="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium transition-colors {{ $submission->grade !== null ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-blue-100 text-blue-800 hover:bg-blue-200' }}"
+                                                title="{{ $submission->grade !== null ? 'Edit Grade' : 'Grade Submission' }}">
+                                            <i class="fas fa-edit mr-1"></i>
+                                            {{ $submission->grade !== null ? 'Edit Grade' : 'Grade' }}
                                         </button>
                                         <button onclick="downloadSubmission({{ $submission->id }})" 
                                                 class="text-blue-600 hover:text-blue-900" title="Download">
@@ -283,6 +289,62 @@
                 <button type="submit" 
                         class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
                     Save Grade
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Update Assignment Marks Modal -->
+<div id="updateMarksModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Update Assignment Total Marks</h3>
+            <button onclick="closeUpdateMarksModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <div class="flex">
+                <i class="fas fa-exclamation-triangle text-yellow-600 mr-2 mt-1"></i>
+                <div class="text-sm text-yellow-700">
+                    <p class="font-semibold mb-1">Important:</p>
+                    <p>Changing total marks will update all existing grades proportionally and sync with the gradebook.</p>
+                </div>
+            </div>
+        </div>
+        
+        <form id="updateMarksForm">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Current Total Marks</label>
+                <input type="text" value="{{ $assignment->marks }}" readonly 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-gray-600">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">New Total Marks</label>
+                <input type="number" id="newMarksInput" min="1" max="1000" step="0.5" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                       placeholder="Enter new total marks">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Update Option</label>
+                <select id="updateOption" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="proportional">Update existing grades proportionally</option>
+                    <option value="keep_grades">Keep existing grades as they are</option>
+                </select>
+            </div>
+            
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeUpdateMarksModal()" 
+                        class="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button type="submit" 
+                        class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
+                    Update Marks
                 </button>
             </div>
         </form>

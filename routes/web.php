@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CourseController;
@@ -245,6 +246,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/assignments/{assignment}', [AssignmentInstructorController::class, 'update'])->name('assignments.update');
     Route::delete('/assignments/{assignment}', [AssignmentInstructorController::class, 'destroy'])->name('assignments.destroy');
     Route::post('/assignments/{assignment}/duplicate', [AssignmentInstructorController::class, 'duplicate'])->name('assignments.duplicate');
+    Route::post('/assignments/{assignment}/update-marks', [AssignmentInstructorController::class, 'updateMarks'])->name('assignments.update-marks');
 
     // Shared routes
     Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
@@ -252,6 +254,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Instructor: view submissions list
     Route::get('/assignments/{assignment}/submissions', [AssignmentInstructorController::class, 'submissions'])->name('assignments.submissions');
+    Route::post('/assignments/submissions/{submission}/grade', [AssignmentInstructorController::class, 'gradeSubmission'])->name('assignments.grade-submission');
 
     // Student submission flows
     Route::post('/assignments/{assignment}/submit', [AssignmentStudentController::class, 'submit'])->name('assignments.submit');
@@ -287,7 +290,7 @@ Route::middleware(['auth'])->group(function () {
     // Student management routes (for instructors)
     Route::resource('students', StudentController::class);
 
-    // Announcements
+    // Announcements - Privacy controlled in controller
     Route::resource('announcements', AnnouncementController::class);
 
     // Analytics routes (for instructors)
