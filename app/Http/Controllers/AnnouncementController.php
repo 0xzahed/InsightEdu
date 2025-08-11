@@ -118,13 +118,8 @@ class AnnouncementController extends Controller
 
         $message = 'Announcement created successfully!';
         if ($sendEmail) {
-            // Get actual enrolled student count
-            $enrolledStudentCount = DB::table('course_enrollments')
-                ->join('users', 'course_enrollments.user_id', '=', 'users.id')
-                ->where('course_enrollments.course_id', $course->id)
-                ->where('course_enrollments.status', 'enrolled')
-                ->where('users.role', 'student')
-                ->count();
+            // Get actual enrolled student count using Laravel relationship
+            $enrolledStudentCount = $course->students()->where('users.role', 'student')->count();
             $message .= " Email notifications sent to {$enrolledStudentCount} enrolled students.";
         }
 
@@ -221,10 +216,8 @@ class AnnouncementController extends Controller
     private function notifyEnrolledStudentsOfAnnouncement(Announcement $announcement, Course $course, bool $sendEmail = true): void
     {
         try {
-            $students = DB::table('course_enrollments')
-                ->join('users', 'course_enrollments.user_id', '=', 'users.id')
-                ->where('course_enrollments.course_id', $course->id)
-                ->where('course_enrollments.status', 'enrolled')
+            // Use the proper Laravel relationship - course_student table
+            $students = $course->students()
                 ->where('users.role', 'student')
                 ->select('users.id as user_id', 'users.first_name', 'users.last_name', 'users.email as user_email')
                 ->get();
@@ -232,7 +225,8 @@ class AnnouncementController extends Controller
             Log::info('Found students for announcement notification', [
                 'announcement_id' => $announcement->id,
                 'course_id' => $course->id,
-                'student_count' => $students->count()
+                'student_count' => $students->count(),
+                'method' => 'Laravel relationship (course_student table)'
             ]);
 
             foreach ($students as $student) {

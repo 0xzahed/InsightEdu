@@ -18,7 +18,6 @@ use App\Http\Controllers\StudentController;
 
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\GradeController;
@@ -292,12 +291,6 @@ Route::middleware(['auth'])->group(function () {
 
     // Announcements - Privacy controlled in controller
     Route::resource('announcements', AnnouncementController::class);
-
-    // Analytics routes (for instructors)
-    Route::middleware('instructor')->group(function () {
-        Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
-        Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('analytics.export');
-    });
 
     // Help and Support routes
     Route::get('/help', [HelpController::class, 'index'])->name('help');

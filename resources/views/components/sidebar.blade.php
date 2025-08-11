@@ -71,7 +71,7 @@
                 Create Course
             </a>
 
-            <a href="{{ route('analytics.index') }}" class="nav-item flex items-center px-4 py-3 text-sm font-medium {{ request()->routeIs('analytics.*') ? 'bg-purple-100 text-purple-700' : 'text-gray-600' }} rounded-lg hover:bg-gray-100 hover:text-gray-900">
+            <a href="#" class="nav-item flex items-center px-4 py-3 text-sm font-medium {{ request()->routeIs('analytics.*') ? 'bg-purple-100 text-purple-700' : 'text-gray-600' }} rounded-lg hover:bg-gray-100 hover:text-gray-900">
                 <i class="fas fa-chart-bar mr-3 text-lg"></i>
                 Analytics
             </a>
