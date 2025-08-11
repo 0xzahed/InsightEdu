@@ -139,7 +139,8 @@ class AssignmentInstructorController extends Controller
                 $uploadedFiles = [];
                 foreach ($request->file('instructor_files') as $file) {
                     $originalName = $file->getClientOriginalName();
-                    $fileName = time() . '_' . Str::slug($assignment->title) . '.' . $file->getClientOriginalExtension();
+                    // Use original filename for Google Drive - the drive service will handle naming
+                    $fileName = $originalName;
                     $folderId = '19E0Xyps8MjUF6c3efI5-XTUVU2LRO3WH';
 
                     $fileInfo = [

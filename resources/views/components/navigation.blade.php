@@ -25,7 +25,7 @@
                     </button>
 
                     <!-- Notification Dropdown -->
-                    <div id="notification-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                    <div id="notification-dropdown" class="dropdown-menu hidden absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                         <div class="p-4 border-b border-gray-200">
                             <h3 class="text-lg font-semibold text-gray-900">Notifications</h3>
                         </div>
@@ -49,8 +49,7 @@
 
                 <!-- Profile Dropdown -->
                 <div class="relative">
-                    <button data-dropdown-toggle="profile-dropdown" class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100"
-                        ondblclick="window.location.href='{{ route('profile.settings') }}'">
+                    <button data-dropdown-toggle="profile-dropdown" class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-100">
                         <div class="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
                             <span class="text-white text-sm font-medium">{{ strtoupper(substr(Auth::user()->first_name,0,1)) }}{{ strtoupper(substr(Auth::user()->last_name,0,1)) }}</span>
                         </div>
@@ -62,7 +61,7 @@
                     </button>
 
                     <!-- Dropdown Menu -->
-                    <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                    <div id="profile-dropdown" class="dropdown-menu hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
                         <div class="px-4 py-2 border-b border-gray-100">
                             <p class="text-xs text-gray-500 uppercase tracking-wider">Quick Actions</p>
                         </div>
@@ -86,3 +85,29 @@
         </div>
     </div>
 </nav>
+<script>
+// Fallback dropdown init (idempotent)
+if(!window.__navDropdownInit){
+    window.__navDropdownInit = true;
+    document.addEventListener('DOMContentLoaded', function(){
+        const triggers = document.querySelectorAll('[data-dropdown-toggle]');
+        function closeAll(except){
+            document.querySelectorAll('.dropdown-menu').forEach(d=>{ if(!except || d.id!==except) d.classList.add('hidden'); });
+        }
+        triggers.forEach(btn=>{
+            btn.addEventListener('click', function(e){
+                e.stopPropagation();
+                const id = this.getAttribute('data-dropdown-toggle');
+                if(!id) return;
+                const target = document.getElementById(id);
+                if(!target) return;
+                const willShow = target.classList.contains('hidden');
+                closeAll(id);
+                if(willShow) target.classList.remove('hidden'); else target.classList.add('hidden');
+            });
+        });
+        document.addEventListener('click', ()=> closeAll());
+        document.addEventListener('keydown', e=> { if(e.key==='Escape') closeAll(); });
+    });
+}
+</script>

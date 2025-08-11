@@ -167,10 +167,7 @@
             }
         }
 
-        50% {
-            opacity: 0.5;
-        }
-        }
+    /* Removed stray malformed keyframe fragment */
 
         /* Adjust layout for sidebar and main content */
         .main-content {
@@ -323,8 +320,8 @@
             }
         }
 
-        @yield('additional-styles')
     </style>
+    @yield('additional-styles')
 </head>
 
 <body class="bg-gray-50 min-h-screen"
@@ -350,7 +347,7 @@
     @include('components.notification-popup')
 
     <!-- Common Scripts -->
-        @vite('resources/js/dashboard.js')
+        @vite(['resources/js/layouts/app-layout.js','resources/js/layouts/sidebar-layout.js'])
 
     <!-- Page Specific Scripts -->
     @yield('scripts')

@@ -156,7 +156,7 @@
 </div>
 @endif
 
-<div id="courseViewRoot" data-course-id="{{ $course->id }}" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div id="courseViewRoot" data-course-id="{{ $course->id }}" class="course-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Course Header -->
     <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl p-8 mb-8">
         <div class="flex justify-between items-start">

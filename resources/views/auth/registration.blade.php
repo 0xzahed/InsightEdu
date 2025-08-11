@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InsightEdu - Registration</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -103,6 +104,8 @@
                         </div>
                     </div>
                     <div id="roleError" class="text-red-300 text-sm hidden">Please select a role</div>
+                    <!-- Hidden input for role -->
+                    <input type="hidden" id="selectedRole" name="role" value="{{ old('role') }}">
                 </div>
                 <!-- Personal Information -->
                 <div class="grid grid-cols-2 gap-4">
@@ -128,6 +131,10 @@
                     <label id="idLabel" class="block text-sm font-medium text-white mb-2">Student ID</label>
                     <input type="text" id="userId" name="user_id" class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="221-15-4716" value="{{ old('user_id') }}">
                     @error('user_id')<div class="text-red-300 text-sm mt-1">{{ $message }}</div>@enderror
+                    
+                    <!-- Hidden backend-specific fields -->
+                    <input type="hidden" id="student_id" name="student_id" value="{{ old('student_id') }}">
+                    <input type="hidden" id="employee_id" name="employee_id" value="{{ old('employee_id') }}">
                 </div>
                 <!-- Password -->
                 <div>
@@ -143,7 +150,8 @@
                 <!-- Confirm Password -->
                 <div>
                     <label class="block text-sm font-medium text-white mb-2">Confirm Password</label>
-                    <input type="password" id="confirmPassword" name="password_confirmation" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Confirm your password">
+                    <!-- ID aligned with auth.js expectation (password_confirmation) -->
+                    <input type="password" id="password_confirmation" name="password_confirmation" required class="input-focus w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 transition-all duration-300" placeholder="Confirm your password">
                 </div>
                 <!-- Terms and Conditions -->
                 <div class="flex items-start space-x-3">

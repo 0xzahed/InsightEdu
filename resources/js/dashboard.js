@@ -71,45 +71,7 @@
       enableSidebarTouchScrollLock();
     }
 
-    function initDropdownMenus() {
-      const triggers = document.querySelectorAll('[data-dropdown-toggle]');
-      triggers.forEach(trigger => {
-        const targetId = trigger.getAttribute('data-dropdown-toggle');
-        const dropdown = targetId ? document.getElementById(targetId) : null;
-        if (!dropdown) return;
-        trigger.addEventListener('click', e => {
-          e.stopPropagation();
-          // Close others
-          triggers.forEach(other => {
-            const otherId = other.getAttribute('data-dropdown-toggle');
-            if (otherId && otherId !== targetId) {
-              document.getElementById(otherId)?.classList.add('hidden');
-            }
-          });
-          dropdown.classList.toggle('hidden');
-        });
-      });
-      // Outside click closes all
-      document.addEventListener('click', () => {
-        triggers.forEach(t => {
-          const id = t.getAttribute('data-dropdown-toggle');
-          id && document.getElementById(id)?.classList.add('hidden');
-        });
-      });
-      // Stop propagation inside dropdowns
-      document.querySelectorAll('[id$="-dropdown"]').forEach(d => {
-        d.addEventListener('click', e => e.stopPropagation());
-      });
-      // ESC key close
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') {
-          triggers.forEach(t => {
-            const id = t.getAttribute('data-dropdown-toggle');
-            id && document.getElementById(id)?.classList.add('hidden');
-          });
-        }
-      });
-    }
+  // Dropdown logic moved to navbar.js
 
     function initSubmittingStateOnForms() {
       document.querySelectorAll('form[data-loading]').forEach(form => {
@@ -135,7 +97,7 @@
 
     // Initialize all UI modules
     initSidebarInteractions();
-    initDropdownMenus();
+  // Navbar dropdowns handled separately
     initSubmittingStateOnForms();
     initAutoHideFlashMessages();
 
@@ -145,7 +107,7 @@
       showSidebar,
       hideSidebar,
       initSidebarInteractions,
-      initDropdownMenus,
+  // dropdowns moved to navbar.js
       initSubmittingStateOnForms,
       initAutoHideFlashMessages
     };

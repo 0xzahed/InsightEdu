@@ -1,0 +1,295 @@
+@extends('layouts.dashboard')
+
+@section('title', $assignment->title . ' - Submissions')
+
+@section('content')
+<div class="container mx-auto px-4 py-6 max-w-7xl">
+    <!-- Page Header -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <div class="flex flex-col lg:flex-row justify-between items-start gap-4">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-3 mb-4">
+                    <a href="{{ route('assignments.show', $assignment) }}"
+                        class="text-gray-600 hover:text-gray-900 transition-colors">
+                        <i class="fas fa-arrow-left text-lg"></i>
+                    </a>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 truncate">
+                        {{ $assignment->title }} - Submissions
+                    </h1>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <span class="bg-blue-100 text-blue-800 text-sm font-medium px-3 py-1 rounded-full">
+                        {{ $assignment->course->title ?? 'General' }}
+                    </span>
+                    <span class="bg-green-100 text-green-800 text-sm font-medium px-3 py-1 rounded-full">
+                        <i class="fas fa-users mr-1"></i>
+                        {{ $assignment->submissions->count() }} Submissions
+                    </span>
+                </div>
+
+                <p class="text-gray-600">
+                    <strong>Due Date:</strong> {{ \Carbon\Carbon::parse($assignment->due_date)->format('M d, Y h:i A') }}
+                    <span class="ml-4"><strong>Total Marks:</strong> {{ $assignment->marks }}</span>
+                </p>
+            </div>
+            
+            <div class="flex gap-3">
+                <button onclick="exportSubmissions()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-download mr-2"></i>
+                    Export CSV
+                </button>
+                <button onclick="bulkGrade()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-edit mr-2"></i>
+                    Bulk Grade
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+        @php
+            $totalSubmissions = $assignment->submissions->count();
+            $gradedSubmissions = $assignment->submissions->whereNotNull('grade')->count();
+            $pendingSubmissions = $totalSubmissions - $gradedSubmissions;
+            $averageGrade = $gradedSubmissions > 0 ? $assignment->submissions->whereNotNull('grade')->avg('grade') : 0;
+            $onTimeSubmissions = $assignment->submissions->where('submitted_at', '<=', $assignment->due_date)->count();
+        @endphp
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Total Submissions</p>
+                    <p class="text-2xl font-bold text-gray-900">{{ $totalSubmissions }}</p>
+                </div>
+                <div class="bg-blue-100 p-3 rounded-full">
+                    <i class="fas fa-file-alt text-blue-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Graded</p>
+                    <p class="text-2xl font-bold text-green-600">{{ $gradedSubmissions }}</p>
+                </div>
+                <div class="bg-green-100 p-3 rounded-full">
+                    <i class="fas fa-check-circle text-green-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Pending</p>
+                    <p class="text-2xl font-bold text-orange-600">{{ $pendingSubmissions }}</p>
+                </div>
+                <div class="bg-orange-100 p-3 rounded-full">
+                    <i class="fas fa-clock text-orange-600"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-600">Average Grade</p>
+                    <p class="text-2xl font-bold text-purple-600">{{ number_format($averageGrade, 1) }}%</p>
+                </div>
+                <div class="bg-purple-100 p-3 rounded-full">
+                    <i class="fas fa-chart-line text-purple-600"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submissions List -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+        <div class="p-6 border-b border-gray-200">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <h2 class="text-lg font-semibold text-gray-900">Student Submissions</h2>
+                
+                <div class="flex gap-3">
+                    <div class="relative">
+                        <input type="text" id="searchSubmissions" placeholder="Search students..." 
+                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                    <select id="filterSubmissions" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">All Submissions</option>
+                        <option value="graded">Graded</option>
+                        <option value="pending">Pending</option>
+                        <option value="late">Late Submissions</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            @if($assignment->submissions->count() > 0)
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grade</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Files</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @foreach($assignment->submissions as $submission)
+                            @php
+                                $isLate = \Carbon\Carbon::parse($submission->submitted_at)->gt(\Carbon\Carbon::parse($assignment->due_date));
+                                $studentFiles = json_decode($submission->submission_files, true) ?? [];
+                            @endphp
+                            <tr class="hover:bg-gray-50 submission-row" data-student-name="{{ $submission->student->first_name }} {{ $submission->student->last_name }}">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0 h-10 w-10">
+                                            <div class="h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center">
+                                                <span class="text-sm font-medium text-white">
+                                                    {{ substr($submission->student->first_name, 0, 1) }}{{ substr($submission->student->last_name, 0, 1) }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4">
+                                            <div class="text-sm font-medium text-gray-900">
+                                                {{ $submission->student->first_name }} {{ $submission->student->last_name }}
+                                            </div>
+                                            <div class="text-sm text-gray-500">
+                                                {{ $submission->student->email }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm text-gray-900">
+                                        {{ \Carbon\Carbon::parse($submission->submitted_at)->format('M d, Y') }}
+                                    </div>
+                                    <div class="text-sm text-gray-500">
+                                        {{ \Carbon\Carbon::parse($submission->submitted_at)->format('h:i A') }}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @if($isLate)
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                                            Late
+                                        </span>
+                                    @else
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                            <i class="fas fa-check mr-1"></i>
+                                            On Time
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @if($submission->grade !== null)
+                                        <div class="text-sm font-medium text-gray-900">
+                                            {{ $submission->grade }}/{{ $assignment->marks }}
+                                        </div>
+                                        <div class="text-sm text-gray-500">
+                                            {{ number_format(($submission->grade / $assignment->marks) * 100, 1) }}%
+                                        </div>
+                                    @else
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                            Pending
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @if(count($studentFiles) > 0)
+                                        <div class="text-sm text-gray-900">
+                                            {{ count($studentFiles) }} file(s)
+                                        </div>
+                                        <div class="text-sm text-gray-500">
+                                            @foreach(array_slice($studentFiles, 0, 2) as $file)
+                                                {{ $file['name'] ?? 'File' }}{{ !$loop->last ? ', ' : '' }}
+                                            @endforeach
+                                            @if(count($studentFiles) > 2)
+                                                ...
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-sm text-gray-500">No files</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <div class="flex gap-2">
+                                        <button onclick="viewSubmission({{ $submission->id }})" 
+                                                class="text-indigo-600 hover:text-indigo-900" title="View Submission">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button onclick="gradeSubmission({{ $submission->id }})" 
+                                                class="text-green-600 hover:text-green-900" title="Grade">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button onclick="downloadSubmission({{ $submission->id }})" 
+                                                class="text-blue-600 hover:text-blue-900" title="Download">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @else
+                <div class="text-center py-12">
+                    <div class="mx-auto h-12 w-12 text-gray-400">
+                        <i class="fas fa-inbox text-4xl"></i>
+                    </div>
+                    <h3 class="mt-2 text-lg font-medium text-gray-900">No Submissions Yet</h3>
+                    <p class="mt-1 text-gray-500">Students haven't submitted their assignments yet.</p>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+<!-- Grade Modal -->
+<div id="gradeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Grade Submission</h3>
+            <button onclick="closeGradeModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="gradeForm">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Grade (out of {{ $assignment->marks }})</label>
+                <input type="number" id="gradeInput" min="0" max="{{ $assignment->marks }}" 
+                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Feedback (Optional)</label>
+                <textarea id="feedbackInput" rows="3" 
+                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeGradeModal()" 
+                        class="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button type="submit" 
+                        class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                    Save Grade
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+@vite('resources/js/pages/assignments-submissions.js')
+@endsection

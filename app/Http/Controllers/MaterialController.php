@@ -78,7 +78,8 @@ class MaterialController extends Controller
             // First try Google Drive upload
             $folderUrl = 'https://drive.google.com/drive/folders/10syW83z7cJ7IOR4StJideirlQBb9NXXZ';
             $folderId = '10syW83z7cJ7IOR4StJideirlQBb9NXXZ';
-            $fileName = time() . '_' . Str::slug($request->title) . '.' . $file->getClientOriginalExtension();
+            // Use original filename for Google Drive - the drive service will handle naming
+            $fileName = $file->getClientOriginalName();
             
             $googleUploadSuccess = false;
             

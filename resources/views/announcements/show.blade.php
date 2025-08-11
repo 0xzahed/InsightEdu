@@ -76,5 +76,5 @@
 @endsection
 
 @section('scripts')
-    <!-- No extra JS needed; shared dashboard.js handles UI -->
+@vite('resources/js/pages/announcement-show.js')
 @endsection

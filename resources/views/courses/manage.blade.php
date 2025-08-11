@@ -198,9 +198,6 @@
                 <nav class="flex px-6 space-x-8">
                     <button onclick="showTab('overview')" class="px-2 py-4 text-sm font-medium border-b-2 border-indigo-500 tab-button active">Overview</button>
                     <button onclick="showTab('students')" class="px-2 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent tab-button hover:text-gray-700">Students</button>
-                    <button onclick="showTab('materials')" class="px-2 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent tab-button hover:text-gray-700">Materials</button>
-                    <button onclick="showTab('grades')" class="px-2 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent tab-button hover:text-gray-700">Grades</button>
-                    <button onclick="showTab('analytics')" class="px-2 py-4 text-sm font-medium text-gray-500 border-b-2 border-transparent tab-button hover:text-gray-700">Analytics</button>
                 </nav>
             </div>
             <div class="p-6">
@@ -346,47 +343,6 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-                <div id="materials" class="hidden tab-content">
-                    <div class="flex items-center justify-between mb-6">
-                        <h4 class="font-medium text-gray-800">Course Materials</h4>
-                        <button onclick="alert('Add material functionality not implemented')" class="px-4 py-2 text-sm text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
-                            <i class="mr-2 fas fa-plus"></i>Add Material
-                        </button>
-                    </div>
-                    <div class="py-12 text-center">
-                        <i class="mb-4 text-6xl text-gray-300 fas fa-file-alt"></i>
-                        <h3 class="mb-2 text-lg font-medium text-gray-800">No Materials Added</h3>
-                        <p class="text-gray-600">Upload lecture notes, assignments, and other course materials here.</p>
-                    </div>
-                </div>
-                <div id="grades" class="hidden tab-content">
-                    <div class="flex items-center justify-between mb-6">
-                        <h4 class="font-medium text-gray-800">Grade Management</h4>
-                        <div class="flex space-x-3">
-                            <select class="px-4 py-2 border border-gray-300 rounded-lg">
-                                <option>All Assessments</option>
-                                <option>Midterm</option>
-                                <option>Final</option>
-                                <option>Assignments</option>
-                            </select>
-                            <button onclick="alert('Export grades functionality not implemented')" class="px-4 py-2 text-sm text-white bg-green-600 rounded-lg hover:bg-green-700">
-                                <i class="mr-2 fas fa-download"></i>Export Grades
-                            </button>
-                        </div>
-                    </div>
-                    <div class="py-12 text-center">
-                        <i class="mb-4 text-6xl text-gray-300 fas fa-chart-bar"></i>
-                        <h3 class="mb-2 text-lg font-medium text-gray-800">No Grades Available</h3>
-                        <p class="text-gray-600">Grades will be displayed here once students are enrolled and assessments are created.</p>
-                    </div>
-                </div>
-                <div id="analytics" class="hidden tab-content">
-                    <div class="py-12 text-center">
-                        <i class="mb-4 text-6xl text-gray-300 fas fa-analytics"></i>
-                        <h3 class="mb-2 text-lg font-medium text-gray-800">No Analytics Data</h3>
-                        <p class="text-gray-600">Analytics and reports will be available once the course has student activity.</p>
                     </div>
                 </div>
             </div>

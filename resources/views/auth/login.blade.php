@@ -3,10 +3,12 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InsightEdu - Login</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    {{-- Auth bundle loaded once at end of body. Removed duplicate & broken tag. --}}
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
@@ -102,7 +104,7 @@
         <!-- Login Form -->
         <div class="glass-effect rounded-2xl p-8 shadow-2xl border border-white/20">
             <!-- Role Selection Tabs -->
-            <div class="flex bg-white/10 rounded-xl p-1 mb-6">
+            <div class="flex bg-white/10 rounded-xl p-1 mb-6 role-tab-container">
                 <button class="role-tab flex-1 py-2 px-4 rounded-lg text-sm font-medium text-white/70 active" data-role="student">
                     <i class="fas fa-user-graduate mr-2"></i>Student
                 </button>
@@ -270,7 +272,7 @@
         @endif
     </div>
     @vite('resources/js/pages/auth-login.js')
-    {{-- Session alerts handled by auth-login.js via body data attributes --}}
+    {{-- Session alerts handled by auth.js via body data attributes --}}
 </body>
 
 </html>

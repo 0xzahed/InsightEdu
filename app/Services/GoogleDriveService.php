@@ -112,7 +112,8 @@ class GoogleDriveService
                     'error' => 'Google Drive credentials not configured (client id/secret/refresh token missing).'
                 ];
             }
-            $fileName = $fileName ?: time() . '_' . $file->getClientOriginalName();
+            // Use original filename if no specific filename is provided
+            $fileName = $fileName ?: $file->getClientOriginalName();
 
             $parents = [];
             if ($folderId) {

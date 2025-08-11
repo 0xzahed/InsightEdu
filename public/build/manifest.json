@@ -1,19 +1,7 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-BhPLN2q4.css",
+    "file": "assets/app-b12Msg1e.css",
     "src": "resources/css/app.css",
-    "isEntry": true
-  },
-  "resources/js/app.js": {
-    "file": "assets/app-DNxiirP_.js",
-    "name": "app",
-    "src": "resources/js/app.js",
-    "isEntry": true
-  },
-  "resources/js/dashboard.js": {
-    "file": "assets/dashboard-CR_lLPQK.js",
-    "name": "dashboard",
-    "src": "resources/js/dashboard.js",
     "isEntry": true
   },
   "resources/js/layouts/app-layout.js": {
@@ -26,6 +14,12 @@
     "file": "assets/sidebar-layout-DqXWDFTE.js",
     "name": "sidebar-layout",
     "src": "resources/js/layouts/sidebar-layout.js",
+    "isEntry": true
+  },
+  "resources/js/pages/announcement-show.js": {
+    "file": "assets/announcement-show-DD1p_e-E.js",
+    "name": "announcement-show",
+    "src": "resources/js/pages/announcement-show.js",
     "isEntry": true
   },
   "resources/js/pages/announcements-create.js": {
@@ -70,6 +64,12 @@
     "src": "resources/js/pages/assignments-index.js",
     "isEntry": true
   },
+  "resources/js/pages/assignments-submissions.js": {
+    "file": "assets/assignments-submissions-C3mxXBmV.js",
+    "name": "assignments-submissions",
+    "src": "resources/js/pages/assignments-submissions.js",
+    "isEntry": true
+  },
   "resources/js/pages/assignments-submit.js": {
     "file": "assets/assignments-submit-BC69M-rk.js",
     "name": "assignments-submit",
@@ -104,6 +104,12 @@
     "file": "assets/auth-verify-email-DndCrAAV.js",
     "name": "auth-verify-email",
     "src": "resources/js/pages/auth-verify-email.js",
+    "isEntry": true
+  },
+  "resources/js/pages/course-create.js": {
+    "file": "assets/course-create-l0sNRNKZ.js",
+    "name": "course-create",
+    "src": "resources/js/pages/course-create.js",
     "isEntry": true
   },
   "resources/js/pages/courses-details.js": {
@@ -161,13 +167,13 @@
     "isEntry": true
   },
   "resources/js/pages/exams-create-simple.js": {
-    "file": "assets/exams-create-simple-C-a7zsrG.js",
+    "file": "assets/exams-create-simple-l0sNRNKZ.js",
     "name": "exams-create-simple",
     "src": "resources/js/pages/exams-create-simple.js",
     "isEntry": true
   },
   "resources/js/pages/exams-create.js": {
-    "file": "assets/exams-create-BQu5-9Y8.js",
+    "file": "assets/exams-create-teDpoPrH.js",
     "name": "exams-create",
     "src": "resources/js/pages/exams-create.js",
     "isEntry": true
@@ -206,6 +212,12 @@
     "file": "assets/profile-instructor-settings-_NakXIjm.js",
     "name": "profile-instructor-settings",
     "src": "resources/js/pages/profile-instructor-settings.js",
+    "isEntry": true
+  },
+  "resources/js/pages/profile-settings.js": {
+    "file": "assets/profile-settings-l0sNRNKZ.js",
+    "name": "profile-settings",
+    "src": "resources/js/pages/profile-settings.js",
     "isEntry": true
   },
   "resources/js/pages/profile-student-settings.js": {

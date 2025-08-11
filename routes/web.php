@@ -12,7 +12,6 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ExamInstructorController;
 use App\Http\Controllers\ExamStudentController;
 use App\Http\Controllers\StudentController;
-use App\Http\Controllers\GoogleAuthController;
 
 
 
@@ -214,6 +213,10 @@ Route::middleware(['auth'])->group(function () {
     // Course routes
     Route::get('/courses/manage', [CourseController::class, 'index'])->name('courses.manage');
     Route::resource('courses', CourseController::class);
+    // Get students for a course (instructor only)
+    Route::get('/courses/{course}/students', [CourseController::class, 'getStudents'])
+        ->middleware('instructor')
+        ->name('courses.students.get');
     // Remove a student from a course (instructor only via AJAX/standard)
     Route::delete('/courses/{course}/students/{student}', [CourseController::class, 'removeStudent'])
         ->middleware('instructor')
@@ -300,16 +303,12 @@ Route::middleware(['auth'])->group(function () {
     // Course details route
     Route::get('/courses/{course}/details', [CourseController::class, 'details'])->name('course.details');
 
-    // Google Drive integration routes
-    Route::get('/google/authorize', [CourseController::class, 'googleAuthorize'])->name('google.authorize');
 
     // Gradebook routes
     Route::get('/gradebook', [GradeController::class, 'index'])->name('gradebook.index');
     Route::post('/gradebook/update', [GradeController::class, 'updateGrade'])->name('gradebook.update');
     Route::get('/gradebook/course-data', [GradeController::class, 'courseData'])->name('gradebook.course-data');
 
-    // AJAX: list students for a course (instructor)
-    Route::get('/courses/{course}/students', [CourseController::class,'studentsList'])->middleware('instructor')->name('courses.students.list');
     // AJAX: list cohorts (groups) for a course (instructor or student context)
     Route::get('/courses/{course}/groups', [CourseGroupController::class,'index'])->name('courses.groups.index');
 });
@@ -325,6 +324,4 @@ Route::middleware(['auth', 'student'])->group(function () {
     Route::get('/student/gradebook', [GradeController::class, 'studentGradebook'])->name('student.gradebook');
 });
 
-// Google Drive OAuth routes (for admin setup only)
-Route::get('/google-drive/auth', [GoogleAuthController::class, 'redirectToGoogle'])->name('google-drive.auth');
-Route::get('/google-drive/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('google-drive.callback');
+

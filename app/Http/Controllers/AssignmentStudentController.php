@@ -86,7 +86,8 @@ class AssignmentStudentController extends Controller
             if ($request->hasFile('submission_files')) {
                 foreach ($request->file('submission_files') as $file) {
                     $originalName = $file->getClientOriginalName();
-                    $fileName = time() . '_' . Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
+                    // Use original filename for Google Drive - the drive service will handle naming
+                    $fileName = $originalName;
 
                     $googleUploadSuccess = false;
                     $folderId = '1Ru7kmdp87ljBEHvXKgjFZje_soOHm4za';
