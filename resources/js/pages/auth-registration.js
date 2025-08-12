@@ -1,6 +1,37 @@
 // auth-registration.js
 // Handles role selection, password visibility, validation gating, and submit spinner.
 (function(){
+  // Check if user is already authenticated and redirect
+  function checkAuthAndRedirect() {
+    const meta = document.querySelector('meta[name="user-authenticated"]');
+    const isAuthenticated = meta && meta.content === 'true';
+    
+    if (isAuthenticated) {
+      const role = meta.getAttribute('data-role');
+      
+      // Clear browser history to prevent back navigation
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+      }
+      
+      // Redirect based on role
+      if (role === 'student') {
+        window.location.replace('/dashboard');
+      } else if (role === 'instructor') {
+        window.location.replace('/instructor/dashboard');
+      } else {
+        window.location.replace('/dashboard');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Call this function first - if user already authenticated, exit
+  if (checkAuthAndRedirect()) {
+    return;
+  }
+
   const roleCards = document.querySelectorAll('.role-card');
   const form = document.getElementById('registrationForm');
   const togglePassword = document.getElementById('togglePassword');

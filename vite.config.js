@@ -10,6 +10,8 @@ export default defineConfig({
                 // Essential layout JS files  
                 'resources/js/layouts/app-layout.js',
                 'resources/js/layouts/sidebar-layout.js',
+                // Authentication and logout handling
+                'resources/js/logout.js',
                 // All page-specific JS files
                 'resources/js/pages/announcements-create.js',
                 'resources/js/pages/announcement-show.js',

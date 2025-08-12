@@ -1,6 +1,59 @@
 // auth-login.js
 // Handles role tabs, password toggle, form submit spinner, basic email validation feedback, and session alert migration.
 (function(){
+  // Check if user is already authenticated and redirect
+  function checkAuthAndRedirect() {
+    const meta = document.querySelector('meta[name="user-authenticated"]');
+    const isAuthenticated = meta && meta.content === 'true';
+    
+    // Also check session storage for auth state
+    let authFromSession = false;
+    if (typeof(Storage) !== "undefined") {
+      authFromSession = sessionStorage.getItem('auth_active') === 'true';
+    }
+    
+    if (isAuthenticated || authFromSession) {
+      const role = meta ? meta.getAttribute('data-role') : sessionStorage.getItem('user_role');
+      
+      // Clear login page from browser history
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+      }
+      
+      // Add history entry to prevent back navigation
+      window.history.pushState('preventBack', null, '');
+      
+      // Set session storage
+      if (typeof(Storage) !== "undefined") {
+        sessionStorage.setItem('auth_active', 'true');
+        if (role) sessionStorage.setItem('user_role', role);
+      }
+      
+      // Redirect based on role
+      if (role === 'student') {
+        window.location.replace('/dashboard');
+      } else if (role === 'instructor') {
+        window.location.replace('/instructor/dashboard');
+      } else {
+        window.location.replace('/dashboard');
+      }
+      return true;
+    }
+    
+    // Clear session if not authenticated
+    if (typeof(Storage) !== "undefined") {
+      sessionStorage.removeItem('auth_active');
+      sessionStorage.removeItem('user_role');
+    }
+    
+    return false;
+  }
+
+  // Call this function first - if user already authenticated, exit
+  if (checkAuthAndRedirect()) {
+    return;
+  }
+
   const roleTabs = document.querySelectorAll('.role-tab');
   const roleInput = document.getElementById('roleInput');
   const emailInput = document.getElementById('email');

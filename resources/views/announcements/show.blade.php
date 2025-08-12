@@ -51,7 +51,7 @@
             </div>
         </div>
 
-        <div class="mt-10">
+        <!-- <div class="mt-10">
             <h3 class="text-lg font-semibold text-gray-900 mb-4">Related Announcements</h3>
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="bg-white rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow">
@@ -71,7 +71,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> -->
     </div>
 @endsection
 

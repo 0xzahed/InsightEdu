@@ -1,11 +1,11 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DAr_NqrN.css",
+    "file": "assets/app-D3E0p5kU.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/layouts/app-layout.js": {
-    "file": "assets/app-layout-BSp3IQH1.js",
+    "file": "assets/app-layout-CzLF3dnI.js",
     "name": "app-layout",
     "src": "resources/js/layouts/app-layout.js",
     "isEntry": true
@@ -14,6 +14,12 @@
     "file": "assets/sidebar-layout-DqXWDFTE.js",
     "name": "sidebar-layout",
     "src": "resources/js/layouts/sidebar-layout.js",
+    "isEntry": true
+  },
+  "resources/js/logout.js": {
+    "file": "assets/logout-DXTNvsDB.js",
+    "name": "logout",
+    "src": "resources/js/logout.js",
     "isEntry": true
   },
   "resources/js/pages/announcement-show.js": {
@@ -83,13 +89,13 @@
     "isEntry": true
   },
   "resources/js/pages/auth-login.js": {
-    "file": "assets/auth-login-Dld05Mvg.js",
+    "file": "assets/auth-login-CW-1FGt4.js",
     "name": "auth-login",
     "src": "resources/js/pages/auth-login.js",
     "isEntry": true
   },
   "resources/js/pages/auth-registration.js": {
-    "file": "assets/auth-registration-BCCBQCz1.js",
+    "file": "assets/auth-registration-Bekh8LyU.js",
     "name": "auth-registration",
     "src": "resources/js/pages/auth-registration.js",
     "isEntry": true

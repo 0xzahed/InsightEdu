@@ -34,7 +34,13 @@ class AuthController extends Controller
             }
         }
 
-        return view('auth.login');
+        // Set cache control headers to prevent back button access after login
+        $response = response()->view('auth.login');
+        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT');
+        
+        return $response;
     }
 
     public function login(Request $request)
@@ -92,7 +98,13 @@ class AuthController extends Controller
             }
         }
 
-        return view('auth.registration');
+        // Set cache control headers to prevent back button access after login
+        $response = response()->view('auth.registration');
+        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT');
+        
+        return $response;
     }
 
     public function register(Request $request)
@@ -185,10 +197,24 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        // Clear session data completely
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/login');
+        
+        // Clear all cookies related to authentication
+        $response = redirect('/login')->with('success', 'Successfully logged out');
+        
+        // Set cache control headers to prevent back button access to protected pages
+        $response->headers->set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Thu, 01 Jan 1970 00:00:00 GMT');
+        
+        // Clear any remember me cookies
+        $response->cookie('remember_web_59ba36addc2b2f9401580f014c7f58ea4e30989d', '', -1);
+        $response->cookie('laravel_session', '', -1);
+        
+        return $response;
     }
 
     // Email verification methods
