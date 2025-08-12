@@ -2,14 +2,6 @@
 // Extracted from Blade inline script.
 
 (function () {
-  // Utility: toast/notification
-  function showToast(message, color = 'blue', timeout = 2000, spinner = false) {
-    const el = document.createElement('div');
-    el.className = `fixed top-4 right-4 bg-${color}-600 text-white px-4 py-2 rounded-lg shadow-lg z-50 flex items-center`;
-    el.innerHTML = `${spinner ? '<i class=\"fas fa-spinner fa-spin mr-2\"></i>' : ''}${message}`;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), timeout);
-  }
 
   // Filter buttons
   window.filterStudents = function filterStudents(filter, evt) {
@@ -24,7 +16,7 @@
       target.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
     }
 
-    showToast(`Filtering by: ${filter.replace('-', ' ')}`, 'blue');
+    console.log(`Filtering by: ${filter.replace('-', ' ')}`);
   };
 
   // Select all toggle
@@ -46,102 +38,48 @@
     }
   };
 
-  // Individual actions (still placeholders)
-  function alertBox(title, lines) {
-    alert(`${title}:\n\n${lines.join('\n')}`);
-  }
+  // Individual actions - implement actual functionality
+  window.viewStudentProfile = (id) => {
+    // TODO: Navigate to student profile page
+    console.log('View profile for student:', id);
+  };
 
-  window.viewStudentProfile = (id) =>
-    alertBox(`Opening detailed profile for ${id}`, [
-      '👤 Complete student information',
-      '📊 Academic history and performance',
-      '📋 Course enrollment details',
-      '📈 Grade trends and analytics',
-      '💬 Communication history',
-      '📅 Attendance and participation',
-      '🎯 Goals and achievements',
-      '📄 Academic transcripts',
-    ]);
+  window.messageStudent = (id) => {
+    // TODO: Open message composer
+    console.log('Message student:', id);
+  };
 
-  window.messageStudent = (id) =>
-    alertBox(`Opening message composer for ${id}`, [
-      '📧 Send direct message',
-      '📱 SMS notification option',
-      '🔔 Priority level settings',
-      '📎 Attach files',
-      '📅 Schedule message',
-      '📋 Message templates',
-      '👥 CC other instructors',
-      '📊 Track message status',
-    ]);
+  window.viewGrades = (id) => {
+    // TODO: Navigate to student grades page
+    console.log('View grades for student:', id);
+  };
 
-  window.viewGrades = (id) =>
-    alertBox(`Opening grade overview for ${id}`, [
-      '📊 All course grades',
-      '📈 Performance trends',
-      '📋 Assignment breakdown',
-      '📅 Grade history timeline',
-      '💯 GPA calculation',
-      '📝 Instructor feedback',
-      '🎯 Academic goals',
-      '📄 Progress reports',
-    ]);
+  window.sendBulkMessage = () => {
+    // TODO: Open bulk message composer
+    console.log('Send bulk message');
+  };
 
-  window.sendBulkMessage = () =>
-    alertBox('Opening bulk message composer', [
-      '📧 Send to all students or selected',
-      '📱 Multiple delivery options',
-      '🔔 Priority and urgency settings',
-      '📎 Attach files and resources',
-      '📅 Schedule for optimal timing',
-      '📋 Use message templates',
-      '📊 Track delivery and engagement',
-      '👥 Filter by course or status',
-    ]);
-
-  window.exportAllStudents = () =>
-    alertBox('Exporting all student data', [
-      '📊 Complete student roster',
-      '📈 Academic performance data',
-      '📧 Contact information',
-      '📋 Course enrollment history',
-      '📄 Formats: CSV, Excel, PDF',
-      '🔒 Privacy-compliant export',
-      '💾 Download starting...'],
-    );
+  window.exportAllStudents = () => {
+    // TODO: Implement export functionality
+    console.log('Export all students');
+  };
 
   window.bulkMessage = () => {
     const selected = document.querySelectorAll('.student-checkbox:checked').length;
-    alertBox(`Sending message to ${selected} selected students`, [
-      '📧 Compose message',
-      '📱 Delivery method',
-      '🔔 Priority level',
-      '📎 Attach files',
-      '📅 Schedule delivery',
-      '📊 Track responses',
-    ]);
+    // TODO: Implement bulk message functionality
+    console.log(`Send message to ${selected} selected students`);
   };
 
   window.bulkExport = () => {
     const selected = document.querySelectorAll('.student-checkbox:checked').length;
-    alertBox(`Exporting data for ${selected} selected students`, [
-      '📊 Selected student data',
-      '📈 Performance metrics',
-      '📋 Course information',
-      '📄 Multiple formats',
-      '💾 Download starting...',
-    ]);
+    // TODO: Implement bulk export functionality
+    console.log(`Export data for ${selected} selected students`);
   };
 
   window.bulkEnroll = () => {
     const selected = document.querySelectorAll('.student-checkbox:checked').length;
-    alertBox(`Enrolling ${selected} selected students`, [
-      '📚 Choose target course',
-      '📅 Select semester',
-      '✅ Check prerequisites',
-      '📧 Send notifications',
-      '📋 Update records',
-    ]);
+    // TODO: Implement bulk enrollment functionality
+    console.log(`Enroll ${selected} selected students`);
   };
 
   function updateVisibleCount(searching = false) {
@@ -193,9 +131,9 @@
     if (!courseFilter) return;
     courseFilter.addEventListener('change', (e) => {
       const courseId = e.target.value;
-      showToast('Filtering by course...', 'blue', 1000, true);
+      console.log('Filtering by course...');
       setTimeout(() => {
-        showToast(courseId ? 'Filtered by selected course' : 'Showing all courses', 'green');
+        console.log(courseId ? 'Filtered by selected course' : 'Showing all courses');
       }, 1000);
     });
   }

@@ -47,7 +47,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-sm font-medium text-white/80">Total Courses</p>
-                        <p class="text-3xl font-bold">{{ $stats['activeCourses'] ?? 0 }}</p>
+                        <p class="text-3xl font-bold">{{ $stats['totalCourses'] ?? 0 }}</p>
                     </div>
                     <i class="text-3xl text-white/70 fas fa-book"></i>
                 </div>

@@ -10,11 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
 function initInstructorQuickActionButtons() {
   document.querySelectorAll('[data-quick-action]').forEach(button => {
     button.addEventListener('click', () => {
-      if (window.showInfoNotification) {
-        showInfoNotification('This feature will be added soon');
-      } else {
-        alert('This feature will be added soon');
-      }
+      // Feature placeholder - implement actual functionality here
+      console.log('Quick action clicked:', button.dataset.quickAction);
     });
   });
 }

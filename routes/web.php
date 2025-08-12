@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CourseController;
@@ -13,21 +12,15 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ExamInstructorController;
 use App\Http\Controllers\ExamStudentController;
 use App\Http\Controllers\StudentController;
-
-
-
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\GradeController;
 use App\Http\Controllers\CourseGroupController;
+use App\Http\Controllers\EmailController;
 
 Route::get('/', [DashboardController::class, 'welcome']);
-
-
-
-
 
 // Authentication Routes - Guest Middleware দিয়ে logged in user দের access prevent করা
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login')->middleware('guest');
@@ -46,126 +39,6 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('
 Route::get('/auth/google', [AuthController::class, 'redirectToGoogle'])->name('google.login')->middleware('guest');
 Route::get('/auth/google/register', [AuthController::class, 'redirectToGoogleForRegistration'])->name('google.register')->middleware('guest');
 Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback')->middleware('guest');
-
-// Google Refresh Token Generator Route
-Route::get('/oauth/refresh-token', function() {
-    return view('oauth.refresh-token');
-})->name('oauth.refresh-token');
-
-
-
-
-
-// Simple Google OAuth Token Route  
-Route::get('/google/token', function() {
-    if (!request('code')) {
-        // If no code, redirect to auth
-        $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(url('/google/token'));
-        $client->setAccessType('offline');
-        $client->setApprovalPrompt('force');
-        $client->addScope('https://www.googleapis.com/auth/drive');
-        
-        return redirect($client->createAuthUrl());
-    }
-    
-    // Process the authorization code
-    try {
-        $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(url('/google/token'));
-        $client->setAccessType('offline');
-        $client->setApprovalPrompt('force');
-        $client->addScope('https://www.googleapis.com/auth/drive');
-        
-        $tokenResponse = $client->fetchAccessTokenWithAuthCode(request('code'));
-        
-        if (isset($tokenResponse['error'])) {
-            return response()->json(['error' => $tokenResponse['error_description']]);
-        }
-        
-        $html = '
-        <html>
-        <head><title>Google OAuth Success</title></head>
-        <body style="font-family: Arial, sans-serif; padding: 50px; background: #f5f5f5;">
-            <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                <h1 style="color: green;">🎉 Success! OAuth Token Received</h1>';
-        
-        if (isset($tokenResponse['refresh_token'])) {
-            $html .= '<h3>✅ Refresh Token:</h3>
-                     <div style="background: #e8f5e8; padding: 15px; border-radius: 5px; font-family: monospace; word-break: break-all;">
-                        GOOGLE_REFRESH_TOKEN=' . htmlspecialchars($tokenResponse['refresh_token']) . '
-                     </div>
-                     <h4>📋 Next Steps:</h4>
-                     <ol>
-                        <li>Copy the refresh token above</li>
-                        <li>Add it to your .env file</li>
-                        <li>Your Google Drive integration is ready!</li>
-                     </ol>';
-        } else {
-            $html .= '<div style="background: #ffeaa7; padding: 15px; border-radius: 5px;">
-                        <h3>⚠️ No Refresh Token</h3>
-                        <p>Access token received but no refresh token. This usually happens if you have already authorized this app before.</p>
-                        <p><strong>Solution:</strong> Revoke access at <a href="https://myaccount.google.com/permissions" target="_blank">Google Account Permissions</a> and try again.</p>
-                      </div>';
-        }
-        
-        if (isset($tokenResponse['access_token'])) {
-            $html .= '<h3>🔑 Access Token (for testing):</h3>
-                     <div style="background: #e3f2fd; padding: 15px; border-radius: 5px; font-family: monospace; font-size: 12px; word-break: break-all;">
-                        ' . htmlspecialchars(substr($tokenResponse['access_token'], 0, 100)) . '...
-                     </div>';
-        }
-        
-        $html .= '<div style="margin-top: 20px;">
-                    <a href="/" style="background: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">← Back to App</a>
-                  </div>
-            </div>
-        </body>
-        </html>';
-        
-        return $html;
-        
-    } catch (Exception $e) {
-        return response()->json(['error' => $e->getMessage()]);
-    }
-})->name('google.token');
-
-Route::get('/oauth/callback', function() {
-    if (!request('code')) {
-        return redirect('/oauth/refresh-token')->with('error', 'No authorization code received');
-    }
-    
-    try {
-        $client = new \Google\Client();
-        $client->setClientId(config('services.google.client_id'));
-        $client->setClientSecret(config('services.google.client_secret'));
-        $client->setRedirectUri(config('services.google.redirect'));
-        $client->setAccessType('offline');
-        $client->setApprovalPrompt('force');
-        $client->addScope('https://www.googleapis.com/auth/drive');
-        
-        $tokenResponse = $client->fetchAccessTokenWithAuthCode(request('code'));
-        
-        if (isset($tokenResponse['error'])) {
-            return redirect('/oauth/refresh-token')->with('error', $tokenResponse['error_description']);
-        }
-        
-        if (isset($tokenResponse['refresh_token'])) {
-            return redirect('/oauth/refresh-token')->with('success', true)->with('refresh_token', $tokenResponse['refresh_token']);
-        } else {
-            return redirect('/oauth/refresh-token')->with('error', 'No refresh token received. Please revoke existing access and try again.');
-        }
-        
-    } catch (Exception $e) {
-        return redirect('/oauth/refresh-token')->with('error', $e->getMessage());
-    }
-})->name('oauth.callback');
-
-
 
 // GitHub OAuth Routes
 Route::get('/auth/github', [AuthController::class, 'redirectToGitHub'])->name('github.login')->middleware('guest');
@@ -190,7 +63,7 @@ Route::post('/email/resend', [AuthController::class, 'resendOTP'])->name('email.
 Route::get('/email/verify-link/{token}', [AuthController::class, 'verifyEmailLink'])->name('email.verify.link');
 
 // Email management routes
-Route::post('/email/send-verification', [App\Http\Controllers\EmailController::class, 'sendVerificationEmail'])->name('email.send.verification');
+Route::post('/email/send-verification', [EmailController::class, 'sendVerificationEmail'])->name('email.send.verification');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

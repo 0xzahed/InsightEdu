@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DeTbzPya.css",
+    "file": "assets/app-DAr_NqrN.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -65,7 +65,7 @@
     "isEntry": true
   },
   "resources/js/pages/assignments-submissions.js": {
-    "file": "assets/assignments-submissions-iCmCoarZ.js",
+    "file": "assets/assignments-submissions-CZT2K-vF.js",
     "name": "assignments-submissions",
     "src": "resources/js/pages/assignments-submissions.js",
     "isEntry": true
@@ -137,7 +137,7 @@
     "isEntry": true
   },
   "resources/js/pages/dashboard-instructor.js": {
-    "file": "assets/dashboard-instructor-D2kOjzeg.js",
+    "file": "assets/dashboard-instructor-B5yhmEOE.js",
     "name": "dashboard-instructor",
     "src": "resources/js/pages/dashboard-instructor.js",
     "isEntry": true
@@ -173,7 +173,7 @@
     "isEntry": true
   },
   "resources/js/pages/exams-create.js": {
-    "file": "assets/exams-create-teDpoPrH.js",
+    "file": "assets/exams-create-BZBlpuzh.js",
     "name": "exams-create",
     "src": "resources/js/pages/exams-create.js",
     "isEntry": true
@@ -227,7 +227,7 @@
     "isEntry": true
   },
   "resources/js/pages/students-index.js": {
-    "file": "assets/students-index-B2zYXeBR.js",
+    "file": "assets/students-index-D2I845AV.js",
     "name": "students-index",
     "src": "resources/js/pages/students-index.js",
     "isEntry": true

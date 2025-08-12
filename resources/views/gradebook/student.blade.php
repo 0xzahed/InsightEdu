@@ -82,45 +82,29 @@
         </div>
     </div>
 
-    <!-- Course Grades Overview -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <!-- Course Performance -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">Course Performance</h3>
-            <div class="space-y-4">
-                @foreach($courseGrades as $courseData)
-                @php
-                $course = $courseData['course'];
-                $average = $courseData['average'];
-                $letterGrade = getLetterGrade($average);
-                @endphp
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                        <h4 class="font-medium text-gray-900">{{ $course->title }}</h4>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium {{ getLetterGradeClass($letterGrade) }}">
-                            {{ $letterGrade }}
-                        </span>
-                    </div>
-                    <div class="flex items-center justify-between text-sm text-gray-600">
-                        <span>{{ $course->instructor->first_name }} {{ $course->instructor->last_name }}</span>
-                        <span class="font-semibold">{{ number_format($average, 1) }}%</span>
-                    </div>
-                    <div class="mt-2">
-                        <div class="bg-gray-200 rounded-full h-2">
-                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-300" data-width="{{ min($average, 100) }}"></div>
-                        </div>
-                    </div>
+    <!-- Course Performance Summary -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Course Performance</h3>
+        <div class="space-y-4">
+            @foreach($courseGrades as $courseData)
+            @php
+            $course = $courseData['course'];
+            $average = $courseData['average'];
+            $letterGrade = getLetterGrade($average);
+            @endphp
+            <div class="border border-gray-200 rounded-lg p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="font-medium text-gray-900">{{ $course->title }}</h4>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium {{ getLetterGradeClass($letterGrade) }}">
+                        {{ $letterGrade }}
+                    </span>
                 </div>
-                @endforeach
+                <div class="flex items-center justify-between text-sm text-gray-600">
+                    <span>{{ $course->instructor->first_name }} {{ $course->instructor->last_name }}</span>
+                    <span class="font-semibold">{{ number_format($average, 1) }}%</span>
+                </div>
             </div>
-        </div>
-
-        <!-- Grade Distribution -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">My Grade Distribution</h3>
-            <div class="h-64">
-                <canvas id="gradeDistributionChart"></canvas>
-            </div>
+            @endforeach
         </div>
     </div>
 
@@ -262,20 +246,7 @@
         </div>
     </div>
     @endforeach
-
-    <!-- Performance Trend -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Performance Trend</h3>
-        <div class="h-64">
-            <canvas id="performanceTrendChart"></canvas>
-        </div>
-    </div>
 </div>
-
-<!-- Embedded JSON data for charts -->
-<script id="grade-dist-data" type="application/json">{!! json_encode(array_values($gradeRanges)) !!}</script>
-<script id="perf-labels-data" type="application/json">{!! json_encode($performanceTrend['labels']) !!}</script>
-<script id="perf-values-data" type="application/json">{!! json_encode($performanceTrend['values']) !!}</script>
 
 @php
 function getGradeColorClass($percentage) {
@@ -309,9 +280,4 @@ if (in_array($grade, ['D+', 'D'])) return 'bg-orange-100 text-orange-800';
 return 'bg-red-100 text-red-800';
 }
 @endphp
-@endsection
-
-@section('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-@vite('resources/js/pages/gradebook-student.js')
 @endsection

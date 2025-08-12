@@ -11,51 +11,21 @@
     }
 
     .student-card {
-        transition: all 0.3s ease;
-    }
-
-    .student-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        /* removed transition */
     }
 
     .stats-card {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        transition: all 0.3s ease;
-    }
-
-    .stats-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-    }
-
-    .fade-in {
-        animation: fadeIn 0.6s ease-out;
-    }
-
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        /* removed transition */
     }
 
     .student-row {
-        transition: all 0.3s ease;
-    }
-
-    .student-row:hover {
-        background-color: #f8fafc;
-        transform: translateX(4px);
+        border-bottom: 1px solid #e5e7eb;
+        position: relative;
     }
 
     .filter-btn {
-        transition: all 0.3s ease;
+        /* removed transition */
     }
 
     .filter-btn.active {
@@ -64,11 +34,7 @@
     }
 
     .action-btn {
-        transition: all 0.2s ease;
-    }
-
-    .action-btn:hover {
-        transform: scale(1.05);
+        /* removed transition */
     }
 </style>
 @endsection
@@ -238,7 +204,7 @@
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($students as $student)
-                    <tr class="student-row">
+                    <tr>
                         <td class="px-6 py-4">
                             <input type="checkbox" class="student-checkbox" value="{{ $student->id }}">
                         </td>

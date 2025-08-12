@@ -53,6 +53,7 @@ class CourseController extends Controller
         }])->get();
 
         $stats = [
+            'totalCourses' => $courses->count(),
             'activeCourses' => $courses->count(),
             'totalStudents' => $courses->sum(function ($course) {
                 return $course->students()->count();
@@ -184,7 +185,7 @@ class CourseController extends Controller
         });
 
         $stats = [
-            'totalCourses' => $enrolledCourses->count(),
+            'enrolledCourses' => $enrolledCourses->count(),
             'totalCredits' => $totalCredits,
             'totalAssignments' => $totalAssignments,
             'totalExams' => $totalExams,

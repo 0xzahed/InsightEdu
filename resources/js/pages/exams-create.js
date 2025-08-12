@@ -199,7 +199,8 @@ function initFormValidation() {
             const questions = document.querySelectorAll('.question-item');
             if (questions.length === 0) {
                 e.preventDefault();
-                alert('Please add at least one question for MCQ/Mixed exam type.');
+                // Show validation message instead of alert
+                console.error('Please add at least one question for MCQ/Mixed exam type.');
                 return;
             }
             
@@ -218,7 +219,7 @@ function initFormValidation() {
             
             if (hasErrors) {
                 e.preventDefault();
-                alert('Please fill in all answer options for multiple choice questions.');
+                console.error('Please fill in all answer options for multiple choice questions.');
                 return;
             }
         } else if (examType === 'file') {
@@ -227,7 +228,7 @@ function initFormValidation() {
             
             if (!examFile?.files.length && !examContent?.value.trim()) {
                 e.preventDefault();
-                alert('Please either upload an instruction file or provide written instructions for file-based exam.');
+                console.error('Please either upload an instruction file or provide written instructions for file-based exam.');
                 return;
             }
         } else if (examType === 'text') {
@@ -235,7 +236,7 @@ function initFormValidation() {
             
             if (!examContent?.value.trim()) {
                 e.preventDefault();
-                alert('Please provide exam content for text-based exam.');
+                console.error('Please provide exam content for text-based exam.');
                 return;
             }
         }

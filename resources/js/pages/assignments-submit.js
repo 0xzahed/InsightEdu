@@ -153,4 +153,5 @@
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 5000);
   }
+
 })();

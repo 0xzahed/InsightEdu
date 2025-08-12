@@ -108,7 +108,7 @@
         }, 100);
       }
     } else {
-      alert('Error: Grade modal not found. Please refresh the page and try again.');
+      console.error('Error: Grade modal not found. Please refresh the page and try again.');
     }
   };
 
@@ -148,19 +148,19 @@
 
   // Placeholder functions
   window.exportSubmissions = function() {
-    alert('Export functionality will be implemented');
+    console.log('Export functionality will be implemented');
   };
 
   window.bulkGrade = function() {
-    alert('Bulk grade functionality will be implemented');
+    console.log('Bulk grade functionality will be implemented');
   };
 
   window.viewSubmission = function(submissionId) {
-    alert('View submission functionality will be implemented');
+    console.log('View submission functionality will be implemented');
   };
 
   window.downloadSubmission = function(submissionId) {
-    alert('Download submission functionality will be implemented');
+    console.log('Download submission functionality will be implemented');
   };
 
   // Handle grade form submission
@@ -203,25 +203,25 @@
         .then(data => {
           if (data.success) {
             closeGradeModal();
-            showToast('Grade saved successfully!', 'success');
+            console.log('Grade saved successfully!');
             
             // Update the grade display in the table
             if (data.data && data.data.grade !== undefined && data.data.max_marks !== undefined) {
               updateGradeDisplay(currentSubmissionId, data.data);
             } else {
               // Fallback to page reload
-              showToast('Grade saved! Refreshing page...', 'success');
+              console.log('Grade saved! Refreshing page...');
               setTimeout(() => {
                 window.location.reload();
               }, 1500);
             }
           } else {
-            showToast(data.message || 'Failed to save grade', 'error');
+            console.log(data.message || 'Failed to save grade');
           }
         })
         .catch(error => {
           console.error('Error saving grade:', error);
-          showToast('Error saving grade. Please try again.', 'error');
+          console.log('Error saving grade. Please try again.');
         })
         .finally(() => {
           submitBtn.textContent = originalText;
@@ -241,7 +241,7 @@
       const updateOption = qs('#updateOption').value;
       
       if (!newMarks || parseFloat(newMarks) <= 0) {
-        showToast('Please enter a valid marks value', 'error');
+        console.log('Please enter a valid marks value');
         return;
       }
       
@@ -275,19 +275,19 @@
       .then(data => {
         if (data.success) {
           closeUpdateMarksModal();
-          showToast('Assignment marks updated successfully!', 'success');
+          console.log('Assignment marks updated successfully!');
           
           // Reload the page to reflect changes
           setTimeout(() => {
             window.location.reload();
           }, 1500);
         } else {
-          showToast(data.message || 'Failed to update assignment marks', 'error');
+          console.log(data.message || 'Failed to update assignment marks');
         }
       })
       .catch(error => {
         console.error('Error:', error);
-        showToast('Error updating assignment marks. Please try again.', 'error');
+        console.log('Error updating assignment marks. Please try again.');
       })
       .finally(() => {
         submitBtn.textContent = originalText;
@@ -343,7 +343,7 @@
     
     if (!found) {
       // Force page reload as fallback
-      showToast('Grade saved successfully! Refreshing page...', 'success');
+      console.log('Grade saved successfully! Refreshing page...');
       setTimeout(() => {
         window.location.reload();
       }, 1500);
@@ -391,40 +391,6 @@
     } catch (error) {
       console.error('Error updating statistics:', error);
     }
-  }
-
-  // Toast notification function
-  function showToast(message, type = 'info') {
-    // Create toast element
-    const toast = document.createElement('div');
-    toast.className = `fixed top-4 right-4 z-50 p-4 rounded-lg text-white transform transition-transform duration-300 translate-x-full ${
-      type === 'success' ? 'bg-green-600' : 
-      type === 'error' ? 'bg-red-600' : 
-      'bg-blue-600'
-    }`;
-    toast.innerHTML = `
-      <div class="flex items-center">
-        <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'} mr-2"></i>
-        <span>${message}</span>
-      </div>
-    `;
-
-    document.body.appendChild(toast);
-
-    // Show toast
-    setTimeout(() => {
-      toast.classList.remove('translate-x-full');
-    }, 100);
-
-    // Hide toast after 3 seconds
-    setTimeout(() => {
-      toast.classList.add('translate-x-full');
-      setTimeout(() => {
-        if (document.body.contains(toast)) {
-          document.body.removeChild(toast);
-        }
-      }, 300);
-    }, 3000);
   }
 
   // Initialize on page load
