@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-D3E0p5kU.css",
+    "file": "assets/app-DxIBqN7e.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -71,13 +71,13 @@
     "isEntry": true
   },
   "resources/js/pages/assignments-submissions.js": {
-    "file": "assets/assignments-submissions-CZT2K-vF.js",
+    "file": "assets/assignments-submissions--d3e00CJ.js",
     "name": "assignments-submissions",
     "src": "resources/js/pages/assignments-submissions.js",
     "isEntry": true
   },
   "resources/js/pages/assignments-submit.js": {
-    "file": "assets/assignments-submit-BC69M-rk.js",
+    "file": "assets/assignments-submit-CkTvmjpE.js",
     "name": "assignments-submit",
     "src": "resources/js/pages/assignments-submit.js",
     "isEntry": true
@@ -131,7 +131,7 @@
     "isEntry": true
   },
   "resources/js/pages/courses-manage.js": {
-    "file": "assets/courses-manage-BkeUJkPm.js",
+    "file": "assets/courses-manage-BRiDQtTb.js",
     "name": "courses-manage",
     "src": "resources/js/pages/courses-manage.js",
     "isEntry": true

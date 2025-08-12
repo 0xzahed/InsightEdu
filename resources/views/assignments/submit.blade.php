@@ -275,6 +275,11 @@
 </div>
 
 @section('scripts')
+<script>
+    // Pass assignment submission type to JavaScript
+    window.ASSIGNMENT_SUBMISSION_TYPE = '{{ $assignment->submission_type ?? "both" }}';
+    window.ASSIGNMENT_MAX_FILE_MB = {{ $assignment->max_file_size_mb ?? 10 }};
+</script>
 @vite('resources/js/pages/assignments-submit.js')
 @endsection
 @endsection

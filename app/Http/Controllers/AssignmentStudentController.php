@@ -64,6 +64,21 @@ class AssignmentStudentController extends Controller
                 return response()->json(['success' => false, 'message' => 'Validation failed.', 'errors' => $validator->errors()], 422);
             }
 
+            // Additional validation for submission content when not saving as draft
+            if (!$request->save_as_draft) {
+                $hasText = !empty(trim($request->submission_text));
+                $hasFiles = $request->hasFile('submission_files');
+                $hasUrls = !empty(trim($request->live_url)) || !empty(trim($request->github_url));
+                
+                if ($assignment->submission_type === 'file' && !$hasFiles) {
+                    return response()->json(['success' => false, 'message' => 'File upload is required for this assignment.'], 422);
+                } elseif ($assignment->submission_type === 'text' && !$hasText) {
+                    return response()->json(['success' => false, 'message' => 'Text submission is required for this assignment.'], 422);
+                } elseif ($assignment->submission_type === 'both' && !$hasText && !$hasFiles && !$hasUrls) {
+                    return response()->json(['success' => false, 'message' => 'Please provide submission content (text, file, or URLs).'], 422);
+                }
+            }
+
             $submission = AssignmentSubmission::where('assignment_id', $assignment->id)
                 ->where('student_id', $user->id)
                 ->latest()

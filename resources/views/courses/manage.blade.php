@@ -165,7 +165,7 @@
                     </div>
                     <div class="flex gap-2">
                         <button onclick="viewStudents('{{ $course->id }}')" class="flex-1 px-4 py-2 font-medium text-white transition-colors bg-blue-600 rounded-lg action-btn hover:bg-blue-700">
-                            <i class="mr-2 fas fa-users"></i>Students
+                            <i class="mr-2 fas fa-users"></i>Students ({{ $course->students()->count() }})
                         </button>
                         <form method="POST" action="{{ route('courses.destroy', $course->id) }}" class="flex-1" onsubmit="return confirm('Are you sure you want to delete {{ $course->title }}?')">
                             @csrf
@@ -183,9 +183,9 @@
                 <p class="text-lg">No courses found.</p>
                 <p class="mt-2 text-sm">Create your first course to get started!</p>
                 <div class="flex flex-col sm:flex-row gap-3 justify-center mt-4">
-                    <button onclick="openCreateModal()" class="inline-block px-6 py-2 text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
+                    <!-- <button onclick="openCreateModal()" class="inline-block px-6 py-2 text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
                         <i class="mr-2 fas fa-plus"></i>Quick Create (Modal)
-                    </button>
+                    </button> -->
                     <a href="{{ route('courses.create') }}" class="inline-block px-6 py-2 bg-white border border-gray-300 rounded-lg hover:border-indigo-400 hover:text-indigo-600">
                         <i class="mr-2 fas fa-external-link-alt"></i>Full Form Page
                     </a>
@@ -358,143 +358,149 @@
                     </div>
                 </div>
             </div>
-            <!-- Create Course Modal -->
-            <div id="createCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
-                <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                    <div class="p-6 border-b border-gray-200">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-xl font-semibold text-gray-800">Create New Course</h3>
-                            <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
-                                <i class="text-xl fas fa-times"></i>
-                            </button>
-                        </div>
+        </div>
+
+        <!-- Create Course Modal -->
+        <div id="createCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
+            <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-800">Create New Course</h3>
+                        <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
+                            <i class="text-xl fas fa-times"></i>
+                        </button>
                     </div>
-                    <form action="{{ route('courses.store') }}" method="POST" class="p-6 space-y-6">
-                        @csrf
-                        <!-- Course Name and Code -->
-                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                            <div>
-                                <label class="block mb-2 text-sm font-medium text-gray-700">Course Name</label>
-                                <input type="text" name="title" placeholder="e.g., Data Structures & Algorithms" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                            </div>
-                            <div>
-                                <label class="block mb-2 text-sm font-medium text-gray-700">Course Code</label>
-                                <input type="text" name="code" placeholder="e.g., CSE 201" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                            </div>
-                        </div>
-
-                        <!-- Prerequisite Courses and Student Capacity -->
-                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                            <div>
-                                <label class="block mb-2 text-sm font-medium text-gray-700">Prerequisite Courses</label>
-                                <input type="text" name="prerequisites" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                                <p class="text-sm text-gray-500 mt-1">Enter prerequisite course codes separated by commas</p>
-                            </div>
-                            <div>
-                                <label class="block mb-2 text-sm font-medium text-gray-700">Student Capacity</label>
-                                <input type="number" name="capacity" placeholder="50" min="1" max="200" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                            </div>
-                        </div>
-
-                        <!-- Course Password -->
+                </div>
+                <form action="{{ route('courses.store') }}" method="POST" class="p-6 space-y-6">
+                    @csrf
+                    <!-- Course Name and Code -->
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                         <div>
-                            <label class="block mb-2 text-sm font-medium text-gray-700">Course Password</label>
-                            <input type="text" name="password" placeholder="Enter password for course enrollment" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                            <p class="text-sm text-gray-500 mt-1">Students will need this password to enroll in the course</p>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Course Name</label>
+                            <input type="text" name="title" placeholder="e.g., Data Structures & Algorithms" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
                         </div>
-
-                        <div class="flex justify-end pt-4 space-x-3 border-t border-gray-200">
-                            <button type="button" onclick="closeCreateModal()" class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
-                                Cancel
-                            </button>
-                            <button type="submit" class="px-6 py-2 text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
-                                <i class="mr-2 fas fa-plus"></i>Create Course
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                <!-- Edit Course Modal -->
-                <div id="editCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
-                    <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-                        <div class="p-6 border-b border-gray-200">
-                            <div class="flex items-center justify-between">
-                                <h3 class="text-xl font-semibold text-gray-800">Edit Course</h3>
-                                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
-                                    <i class="text-xl fas fa-times"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <form id="editCourseForm" class="p-6 space-y-6" onsubmit="handleEditSubmit(event)">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" id="edit_course_id" name="course_id">
-
-                            <!-- Course Name and Code -->
-                            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                <div>
-                                    <label class="block mb-2 text-sm font-medium text-gray-700">Course Name</label>
-                                    <input type="text" id="edit_title" name="title" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                                </div>
-                                <div>
-                                    <label class="block mb-2 text-sm font-medium text-gray-700">Course Code</label>
-                                    <input type="text" id="edit_code" name="code" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                                </div>
-                            </div>
-
-                            <!-- Prerequisites and Capacity -->
-                            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                                <div>
-                                    <label class="block mb-2 text-sm font-medium text-gray-700">Prerequisite Courses</label>
-                                    <input type="text" id="edit_prerequisites" name="prerequisites" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                                    <p class="text-sm text-gray-500 mt-1">Enter prerequisite course codes separated by commas</p>
-                                </div>
-                                <div>
-                                    <label class="block mb-2 text-sm font-medium text-gray-700">Student Capacity</label>
-                                    <input type="number" id="edit_capacity" name="capacity" min="1" max="200" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                                </div>
-                            </div>
-
-                            <!-- Course Password -->
-                            <div>
-                                <label class="block mb-2 text-sm font-medium text-gray-700">Course Password</label>
-                                <input type="text" id="edit_password" name="password" placeholder="Enter password for course enrollment" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
-                                <p class="text-sm text-gray-500 mt-1">Students will need this password to enroll in the course</p>
-                            </div>
-                            <div class="flex justify-end pt-6 space-x-4 border-t border-gray-200">
-                                <button type="button" onclick="closeEditModal()" class="px-6 py-3 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-                                <button type="submit" class="px-6 py-3 font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
-                                    <i class="mr-2 fas fa-save"></i>Update Course
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                    <!-- Delete Confirmation Modal -->
-                    <div id="deleteCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
-                        <div class="w-full max-w-md bg-white rounded-xl">
-                            <div class="p-6">
-                                <div class="flex items-center mb-4">
-                                    <div class="flex items-center justify-center w-12 h-12 mr-4 bg-red-100 rounded-full">
-                                        <i class="text-xl text-red-600 fas fa-exclamation-triangle"></i>
-                                    </div>
-                                    <div>
-                                        <h3 class="text-lg font-semibold text-gray-900">Delete Course</h3>
-                                        <p class="text-sm text-gray-600">This action cannot be undone.</p>
-                                    </div>
-                                </div>
-                                <p class="mb-6 text-gray-700">Are you sure you want to delete the course "<span id="deleteCourseTitle" class="font-semibold"></span>"? All related assignments, grades, and student enrollments will be permanently removed.</p>
-                                <div class="flex justify-end space-x-4">
-                                    <button onclick="closeDeleteModal()" class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
-                                    <button onclick="alert('Course deleted successfully')" class="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700">
-                                        <i class="mr-2 fas fa-trash"></i>Delete Course
-                                    </button>
-                                </div>
-                            </div>
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Course Code</label>
+                            <input type="text" name="code" placeholder="e.g., CSE 201" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
                         </div>
                     </div>
 
-                    <!-- End Root -->
+                    <!-- Prerequisite Courses and Student Capacity -->
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Prerequisite Courses</label>
+                            <input type="text" name="prerequisites" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <p class="text-sm text-gray-500 mt-1">Enter prerequisite course codes separated by commas</p>
+                        </div>
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Student Capacity</label>
+                            <input type="number" name="capacity" placeholder="50" min="1" max="200" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                    </div>
+
+                    <!-- Course Password -->
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-700">Course Password</label>
+                        <input type="text" name="password" placeholder="Enter password for course enrollment" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        <p class="text-sm text-gray-500 mt-1">Students will need this password to enroll in the course</p>
+                    </div>
+
+                    <div class="flex justify-end pt-4 space-x-3 border-t border-gray-200">
+                        <button type="button" onclick="closeCreateModal()" class="px-6 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-6 py-2 text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
+                            <i class="mr-2 fas fa-plus"></i>Create Course
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Edit Course Modal -->
+        <div id="editCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
+            <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xl font-semibold text-gray-800">Edit Course</h3>
+                        <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
+                            <i class="text-xl fas fa-times"></i>
+                        </button>
+                    </div>
                 </div>
-                @endsection
+                <form id="editCourseForm" class="p-6 space-y-6" onsubmit="handleEditSubmit(event)">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" id="edit_course_id" name="course_id">
+
+                    <!-- Course Name and Code -->
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Course Name</label>
+                            <input type="text" id="edit_title" name="title" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Course Code</label>
+                            <input type="text" id="edit_code" name="code" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                    </div>
+
+                    <!-- Prerequisites and Capacity -->
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Prerequisite Courses</label>
+                            <input type="text" id="edit_prerequisites" name="prerequisites" placeholder="e.g., CSE 101, MATH 205" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <p class="text-sm text-gray-500 mt-1">Enter prerequisite course codes separated by commas</p>
+                        </div>
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-gray-700">Student Capacity</label>
+                            <input type="number" id="edit_capacity" name="capacity" min="1" max="200" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                    </div>
+
+                    <!-- Course Password -->
+                    <div>
+                        <label class="block mb-2 text-sm font-medium text-gray-700">Course Password</label>
+                        <input type="text" id="edit_password" name="password" placeholder="Enter password for course enrollment" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required>
+                        <p class="text-sm text-gray-500 mt-1">Students will need this password to enroll in the course</p>
+                    </div>
+                    <div class="flex justify-end pt-6 space-x-4 border-t border-gray-200">
+                        <button type="button" onclick="closeEditModal()" class="px-6 py-3 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+                        <button type="submit" class="px-6 py-3 font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">
+                            <i class="mr-2 fas fa-save"></i>Update Course
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteCourseModal" class="fixed inset-0 z-50 items-center justify-center hidden p-4 bg-black bg-opacity-50 modal">
+            <div class="w-full max-w-md bg-white rounded-xl">
+                <div class="p-6">
+                    <div class="flex items-center mb-4">
+                        <div class="flex items-center justify-center w-12 h-12 mr-4 bg-red-100 rounded-full">
+                            <i class="text-xl text-red-600 fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Delete Course</h3>
+                            <p class="text-sm text-gray-600">This action cannot be undone.</p>
+                        </div>
+                    </div>
+                    <p class="mb-6 text-gray-700">Are you sure you want to delete the course "<span id="deleteCourseTitle" class="font-semibold"></span>"? All related assignments, grades, and student enrollments will be permanently removed.</p>
+                    <div class="flex justify-end space-x-4">
+                        <button onclick="closeDeleteModal()" class="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Cancel</button>
+                        <button onclick="alert('Course deleted successfully')" class="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700">
+                            <i class="mr-2 fas fa-trash"></i>Delete Course
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- End Root -->
+</div>
+@endsection
 
                 @section('scripts')
                 <script id="courses-json" type="application/json">

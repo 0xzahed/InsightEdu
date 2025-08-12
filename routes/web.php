@@ -126,6 +126,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Instructor: view submissions list
     Route::get('/assignments/{assignment}/submissions', [AssignmentInstructorController::class, 'submissions'])->name('assignments.submissions');
+    Route::get('/assignments/submissions/{submission}/view', [AssignmentInstructorController::class, 'viewSubmission'])->name('assignments.submission.view');
+    Route::get('/assignments/submissions/{submission}/download/{fileIndex}', [AssignmentInstructorController::class, 'downloadSubmissionFile'])->name('assignments.submission.download-file');
     Route::post('/assignments/submissions/{submission}/grade', [AssignmentInstructorController::class, 'gradeSubmission'])->name('assignments.grade-submission');
 
     // Student submission flows

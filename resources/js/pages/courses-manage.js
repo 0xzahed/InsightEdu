@@ -59,6 +59,46 @@
   };
   window.closeEditModal = function(){ const m=qs('#editCourseModal'); m.classList.add('hidden'); m.classList.remove('flex'); qs('#editCourseForm').reset(); };
 
+  // Handle edit form submission
+  window.handleEditSubmit = async function(event) {
+    event.preventDefault();
+    const form = event.target;
+    const formData = new FormData(form);
+    const courseId = formData.get('course_id');
+    
+    try {
+      const response = await fetch(`/courses/${courseId}`, {
+        method: 'PUT',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          title: formData.get('title'),
+          code: formData.get('code'),
+          prerequisites: formData.get('prerequisites'),
+          capacity: formData.get('capacity'),
+          password: formData.get('password')
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        alert('Course updated successfully!');
+        closeEditModal();
+        // Reload page to show updated data
+        window.location.reload();
+      } else {
+        const error = await response.json();
+        alert('Failed to update course: ' + (error.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error updating course:', error);
+      alert('Failed to update course. Please try again.');
+    }
+  };
+
   // Delete modal
   window.deleteCourse = function(courseId,title){ qs('#deleteCourseTitle').textContent = title; const m=qs('#deleteCourseModal'); m.classList.remove('hidden'); m.classList.add('flex'); };
   window.closeDeleteModal = function(){ const m=qs('#deleteCourseModal'); m.classList.add('hidden'); m.classList.remove('flex'); };
@@ -146,13 +186,10 @@
 
   function initCardsAnimation(){ qsa('.course-card').forEach((card,i)=> setTimeout(()=> card.classList.add('fade-in'), i*100)); }
 
-  function initEditForm(){ const f = qs('#editCourseForm'); if(!f) return; f.addEventListener('submit', e=>{ e.preventDefault(); const title = qs('#edit_title').value.trim(); const code = qs('#edit_code').value.trim(); const semester = qs('#edit_semester')?.value; if(!title||!code||!semester){ alert('Please fill in all required fields.'); return;} alert('Course updated successfully!'); closeEditModal(); }); }
-
   document.addEventListener('DOMContentLoaded', ()=>{
   initLayout();
     initSearches();
     initCardsAnimation();
-    initEditForm();
     // Root dataset (placed on #coursesManageRoot)
     const root = qs('#coursesManageRoot');
     if(root){

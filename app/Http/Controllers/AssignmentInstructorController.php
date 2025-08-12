@@ -10,6 +10,7 @@ use App\Services\GoogleDriveService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -54,6 +55,71 @@ class AssignmentInstructorController extends Controller
         }
         
         return view('assignments.submissions', compact('assignment'));
+    }
+
+    public function viewSubmission($submissionId)
+    {
+        $submission = AssignmentSubmission::with(['student', 'assignment'])->findOrFail($submissionId);
+        
+        // Check if the instructor owns this assignment
+        if ($submission->assignment->instructor_id !== Auth::id()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        // Format submission data for frontend
+        $submissionData = [
+            'id' => $submission->id,
+            'student_name' => $submission->student->first_name . ' ' . $submission->student->last_name,
+            'submitted_at' => $submission->submitted_at,
+            'is_late' => $submission->submitted_at > $submission->assignment->due_date,
+            'submission_text' => $submission->submission_text,
+            'submission_files' => $submission->submission_files,
+            'submission_urls' => $submission->submission_urls,
+            'comments' => $submission->comments,
+            'grade' => $submission->grade
+        ];
+
+        return response()->json(['success' => true, 'submission' => $submissionData]);
+    }
+
+    public function downloadSubmissionFile($submissionId, $fileIndex)
+    {
+        $submission = AssignmentSubmission::with('assignment')->findOrFail($submissionId);
+        
+        // Check if the instructor owns this assignment
+        if ($submission->assignment->instructor_id !== Auth::id()) {
+            abort(403, 'Unauthorized');
+        }
+
+        $files = $submission->submission_files;
+        if (!$files || !isset($files[$fileIndex])) {
+            abort(404, 'File not found.');
+        }
+
+        $file = $files[$fileIndex];
+
+        // Handle Google Drive files
+        if (isset($file['drive_link']) && !empty($file['drive_link'])) {
+            return redirect($file['drive_link']);
+        }
+
+        // Handle local files with 'path' field
+        if (isset($file['path']) && !empty($file['path'])) {
+            $fullPath = storage_path('app/public/' . $file['path']);
+            if (file_exists($fullPath)) {
+                return response()->download($fullPath, $file['original_name'] ?? basename($file['path']));
+            }
+        }
+
+        // Handle legacy file structure with 'stored_name'
+        if (isset($file['stored_name'])) {
+            $fullPath = storage_path('app/public/assignments/' . $file['stored_name']);
+            if (file_exists($fullPath)) {
+                return response()->download($fullPath, $file['original_name'] ?? $file['stored_name']);
+            }
+        }
+
+        abort(404, 'File not found.');
     }
 
     public function create()

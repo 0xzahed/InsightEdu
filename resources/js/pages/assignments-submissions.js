@@ -156,7 +156,148 @@
   };
 
   window.viewSubmission = function(submissionId) {
-    console.log('View submission functionality will be implemented');
+    // Create and show submission view modal
+    fetch(`/assignments/submissions/${submissionId}/view`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        showSubmissionModal(data.submission);
+      } else {
+        alert('Failed to load submission details');
+      }
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('Error loading submission details');
+    });
+  };
+
+  function showSubmissionModal(submission) {
+    // Remove existing modal if any
+    const existingModal = qs('#submissionViewModal');
+    if (existingModal) {
+      existingModal.remove();
+    }
+
+    // Create modal HTML
+    const modalHTML = `
+      <div id="submissionViewModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+          <div class="p-6 border-b border-gray-200">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xl font-semibold text-gray-800">
+                Submission by ${submission.student_name}
+              </h3>
+              <button onclick="closeSubmissionModal()" class="text-gray-400 hover:text-gray-600">
+                <i class="text-xl fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+          <div class="p-6 space-y-6">
+            <!-- Submission Info -->
+            <div class="bg-gray-50 p-4 rounded-lg">
+              <div class="grid grid-cols-2 gap-4 text-sm">
+                <div><strong>Submitted:</strong> ${new Date(submission.submitted_at).toLocaleString()}</div>
+                <div><strong>Status:</strong> <span class="${submission.is_late ? 'text-red-600' : 'text-green-600'}">${submission.is_late ? 'Late' : 'On Time'}</span></div>
+              </div>
+            </div>
+
+            ${submission.submission_text ? `
+            <!-- Text Submission -->
+            <div>
+              <h4 class="font-medium text-gray-800 mb-2">Text Submission:</h4>
+              <div class="bg-gray-50 p-4 rounded-lg">
+                <div class="whitespace-pre-wrap text-gray-700">${submission.submission_text}</div>
+              </div>
+            </div>
+            ` : ''}
+
+            ${submission.submission_files && submission.submission_files.length > 0 ? `
+            <!-- Files -->
+            <div>
+              <h4 class="font-medium text-gray-800 mb-2">Submitted Files:</h4>
+              <div class="space-y-2">
+                ${submission.submission_files.map((file, index) => `
+                  <div class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                    <div class="flex items-center">
+                      <i class="fas fa-file text-gray-500 mr-2"></i>
+                      <span class="text-sm text-gray-700">${file.original_name || file.name}</span>
+                      ${file.size ? `<span class="text-xs text-gray-500 ml-2">(${(file.size / 1024 / 1024).toFixed(2)} MB)</span>` : ''}
+                    </div>
+                    ${file.drive_link ? 
+                      `<a href="${file.drive_link}" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm"><i class="fas fa-external-link-alt mr-1"></i>View</a>` :
+                      `<a href="/assignments/submissions/${submission.id}/download/${index}" class="text-blue-600 hover:text-blue-800 text-sm"><i class="fas fa-download mr-1"></i>Download</a>`
+                    }
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ` : ''}
+
+            ${submission.submission_urls && (submission.submission_urls.live_url || submission.submission_urls.github_url) ? `
+            <!-- URLs -->
+            <div>
+              <h4 class="font-medium text-gray-800 mb-2">Project URLs:</h4>
+              <div class="space-y-2">
+                ${submission.submission_urls.live_url ? `
+                  <div class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                    <span class="text-sm text-gray-700">Live Demo:</span>
+                    <a href="${submission.submission_urls.live_url}" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm">
+                      <i class="fas fa-external-link-alt mr-1"></i>Visit
+                    </a>
+                  </div>
+                ` : ''}
+                ${submission.submission_urls.github_url ? `
+                  <div class="flex items-center justify-between p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                    <span class="text-sm text-gray-700">GitHub Repository:</span>
+                    <a href="${submission.submission_urls.github_url}" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm">
+                      <i class="fas fa-external-link-alt mr-1"></i>View Code
+                    </a>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+            ` : ''}
+
+            ${submission.comments ? `
+            <!-- Comments -->
+            <div>
+              <h4 class="font-medium text-gray-800 mb-2">Student Comments:</h4>
+              <div class="bg-gray-50 p-4 rounded-lg">
+                <div class="whitespace-pre-wrap text-gray-700">${submission.comments}</div>
+              </div>
+            </div>
+            ` : ''}
+
+            <!-- Actions -->
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+              <button onclick="closeSubmissionModal()" class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50">
+                Close
+              </button>
+              <button onclick="gradeSubmission(${submission.id}); closeSubmissionModal();" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                <i class="fas fa-edit mr-2"></i>Grade Submission
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Add modal to page
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+  }
+
+  window.closeSubmissionModal = function() {
+    const modal = qs('#submissionViewModal');
+    if (modal) {
+      modal.remove();
+    }
   };
 
   window.downloadSubmission = function(submissionId) {

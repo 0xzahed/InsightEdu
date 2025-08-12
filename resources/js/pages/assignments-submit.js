@@ -101,7 +101,23 @@
     const liveUrl = document.querySelector('input[name="live_url"]');
     const githubUrl = document.querySelector('input[name="github_url"]');
     const hasUrls = (liveUrl?.value.trim() || githubUrl?.value.trim());
-    if (hasText || hasFiles || hasUrls) submitBtn.classList.remove('hidden'); else submitBtn.classList.add('hidden');
+    
+    // Check if assignment requires files based on submission type
+    const submissionType = window.ASSIGNMENT_SUBMISSION_TYPE || 'both';
+    let hasRequiredContent = false;
+    
+    if (submissionType === 'file') {
+      // Only file upload required
+      hasRequiredContent = hasFiles;
+    } else if (submissionType === 'text') {
+      // Only text required  
+      hasRequiredContent = hasText;
+    } else if (submissionType === 'both') {
+      // Either text or file required (at least one)
+      hasRequiredContent = hasText || hasFiles || hasUrls;
+    }
+    
+    if (hasRequiredContent) submitBtn.classList.remove('hidden'); else submitBtn.classList.add('hidden');
   }
 
   document.querySelectorAll('input[type="url"], textarea').forEach(el => el.addEventListener('input', updateSubmitButton));
@@ -113,6 +129,29 @@
   saveDraftBtn?.addEventListener('click', () => submitForm(true));
 
   function submitForm(isDraft) {
+    // Skip validation for drafts
+    if (!isDraft) {
+      const hasText = submissionText && submissionText.value.trim().length > 0;
+      const hasFiles = selectedFiles.length > 0;
+      const liveUrl = document.querySelector('input[name="live_url"]');
+      const githubUrl = document.querySelector('input[name="github_url"]');
+      const hasUrls = (liveUrl?.value.trim() || githubUrl?.value.trim());
+      
+      const submissionType = window.ASSIGNMENT_SUBMISSION_TYPE || 'both';
+      
+      // Validate required content
+      if (submissionType === 'file' && !hasFiles) {
+        showToast('Please upload at least one file to submit this assignment.', 'error');
+        return;
+      } else if (submissionType === 'text' && !hasText) {
+        showToast('Please enter submission text to submit this assignment.', 'error');
+        return;
+      } else if (submissionType === 'both' && !hasText && !hasFiles && !hasUrls) {
+        showToast('Please provide submission content (text, file, or URLs) to submit this assignment.', 'error');
+        return;
+      }
+    }
+
     const formData = new FormData(form);
     selectedFiles.forEach((fo, i) => formData.append(`submission_files[${i}]`, fo.file));
     if (isDraft) formData.append('save_as_draft', '1');
