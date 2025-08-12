@@ -14,7 +14,7 @@
                         <div class="hidden md:block">
                             <div class="text-right">
                                 <p class="text-white/80 text-sm">Current Semester</p>
-                                <p class="text-xl font-semibold text-white">{{ date('F Y') }}</p>
+                                <p class="text-xl font-semibold text-white">Summer 2025</p>
                             </div>
                         </div>
                     </div>
